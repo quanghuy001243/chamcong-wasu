@@ -5,7 +5,7 @@ import {
   createUserWithEmailAndPassword, sendPasswordResetEmail,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, query, where, getDocs, writeBatch,
+  getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, query, where, getDocs, writeBatch, deleteDoc,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -620,7 +620,7 @@ function verifyDay(d) {
 // ---------- quản lý: nhân viên ----------
 function staffHTML() {
   if (!S.usersLoaded) return `<div class="skel">Đang tải…</div>`;
-  const list = [...S.users].sort((a, b) => (b.active === true) - (a.active === true) || (a.name || '').localeCompare(b.name || '', 'vi'));
+  const list = S.users.filter(u => !u.removed).sort((a, b) => (b.active === true) - (a.active === true) || (a.name || '').localeCompare(b.name || '', 'vi'));
   let h = `<div class="split"><form class="card" id="addUserForm"><h3>Thêm nhân viên</h3>
     <label class="f">Họ tên</label><input class="inp" name="name" required maxlength="60" placeholder="Nguyễn Văn A">
     <label class="f">Email đăng nhập</label><input class="inp" type="email" name="email" required placeholder="ten@gmail.com">
@@ -634,10 +634,40 @@ function staffHTML() {
     const admin = u.id === S.me;
     h += `<tr><td><div class="emp"><div class="av">${esc(initials(u.name))}</div><div><b>${esc(u.name || '—')}</b><div class="muted" style="font-size:12px">${esc(u.email || '')}</div></div></div></td>
       <td>${u.active ? '<span class="pill green">Hoạt động</span>' : '<span class="pill gray">Đã khóa</span>'}</td>
-      <td style="white-space:nowrap">${admin ? '<span class="pill blue">Bạn</span>' : `<button class="btn small" data-toggle="${esc(u.id)}">${u.active ? 'Khóa' : 'Mở khóa'}</button>`}
+      <td style="white-space:nowrap">${admin ? '<span class="pill blue">Bạn</span>' : `<button class="btn small" data-toggle="${esc(u.id)}">${u.active ? 'Khóa' : 'Mở khóa'}</button> <button class="btn small" style="color:var(--red)" data-remove="${esc(u.id)}">Xóa</button>`}
       ${u.email ? `<button class="btn small" data-reset="${esc(u.email)}">Gửi đặt lại MK</button>` : ''}</td></tr>`;
   });
   return h + `</tbody></table></div></div></div>`;
+}
+function openRemoveModal(id) {
+  const u = userOf(id); if (!u) return;
+  document.getElementById('modal').innerHTML = `<div class="modal-bg" data-close><div class="sheet">
+    <div class="row"><b style="font-size:17px">Xóa ${esc(u.name || 'nhân viên')}?</b><button class="btn small" data-close-btn>Đóng</button></div>
+    <p class="ink2" style="font-size:14px">Người này sẽ biến mất khỏi danh sách và <b>không đăng nhập chấm công được nữa</b>. Chọn cách xóa:</p>
+    <button class="btn" style="width:100%;padding:12px;margin-bottom:10px;text-align:left;white-space:normal" data-rm="keep"><b>Xóa khỏi danh sách, giữ dữ liệu chấm công</b><br><span class="muted" style="font-size:12.5px;font-weight:400">Báo cáo các tháng cũ vẫn còn tên và giờ công (dùng để tính lương).</span></button>
+    <button class="btn" style="width:100%;padding:12px;text-align:left;white-space:normal;border-color:var(--red)" data-rm="full"><b style="color:var(--red)">Xóa hẳn cả dữ liệu chấm công</b><br><span class="muted" style="font-size:12.5px;font-weight:400">Không khôi phục được. Chỉ làm khi đã chốt lương và không cần lưu nữa.</span></button>
+    <div id="rmErr" style="color:var(--red);font-size:13px;min-height:18px;margin-top:8px"></div></div></div>`;
+  bindModalClose();
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => removeUser(id, b.dataset.rm === 'full'));
+}
+async function removeUser(id, full) {
+  const u = userOf(id), name = (u && u.name) || 'nhân viên';
+  document.querySelectorAll('[data-rm]').forEach(b => b.disabled = true);
+  try {
+    if (full) {
+      const days = await getDocs(collection(fs, `att/${id}/days`));
+      for (const d of days.docs) await deleteDoc(d.ref);
+      await deleteDoc(doc(fs, `att/${id}`));
+      await deleteDoc(doc(fs, `users/${id}`));
+    } else {
+      await updateDoc(doc(fs, `users/${id}`), { active: false, removed: true, removedAt: Date.now() });
+    }
+    closeModal(); S.report.data = null;
+    toast(full ? `Đã xóa hẳn ${name} và dữ liệu chấm công` : `Đã xóa ${name} khỏi danh sách`);
+  } catch (e) {
+    const el = document.getElementById('rmErr'); if (el) el.textContent = 'Không xóa được, thử lại.';
+    document.querySelectorAll('[data-rm]').forEach(b => b.disabled = false);
+  }
 }
 async function addUser(form) {
   const fd = new FormData(form), btn = form.querySelector('button[type=submit]'), err = document.getElementById('addErr');
@@ -751,6 +781,7 @@ function bindView() {
   };
   const af = document.getElementById('addUserForm');
   if (af) af.onsubmit = e => { e.preventDefault(); addUser(af); };
+  document.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => openRemoveModal(b.dataset.remove));
   document.querySelectorAll('[data-toggle]').forEach(b => b.onclick = async () => {
     const u = userOf(b.dataset.toggle); if (!u) return;
     try { await updateDoc(doc(fs, `users/${u.id}`), { active: !u.active }); toast(u.active ? `Đã khóa ${u.name}` : `Đã mở khóa ${u.name}`); }
