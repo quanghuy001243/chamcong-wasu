@@ -564,7 +564,8 @@ function reportHTML() {
       h += `</tbody></table></td></tr>`;
     }
   });
-  return h + `</tbody></table></div></div>`;
+  h += `</tbody></table></div></div>`;
+  return h + dailyGridHTML();
 }
 async function loadReport() {
   const R = S.report; R.loading = true; R.data = null; render();
@@ -579,6 +580,50 @@ async function loadReport() {
     R.data = out;
   } catch (e) { R.data = []; toast('Không tải được báo cáo', true); }
   R.loading = false; render();
+}
+// Bảng giờ làm thực tế từng ngày (hàng = nhân viên, cột = ngày trong tháng)
+const hmm = ms => { const m = Math.max(0, Math.round(ms / 60000)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+function dailyGridHTML() {
+  const R = S.report; if (!R.data || !R.data.length) return '';
+  const { days } = monthRange(R.month), ym = R.month, today = S.todayKey;
+  let h = `<div class="card"><div class="row" style="flex-wrap:wrap"><h3 style="margin:0">Giờ làm thực tế từng ngày</h3>
+    <button class="btn small" id="gridCopy">Sao chép bảng</button></div>
+    <p class="muted" style="margin:8px 0 10px;font-size:12.5px">Giờ:phút làm thực tế mỗi ngày. <span class="pill amber" style="padding:1px 6px">vàng</span> = đi muộn, <span class="pill red" style="padding:1px 6px">đỏ</span> = thiếu giờ ra hoặc có lượt không hợp lệ.</p>
+    <div class="tscroll"><table style="font-size:12.5px"><thead><tr><th style="position:sticky;left:0;background:#fff;z-index:1">Nhân viên</th>`;
+  for (let i = 1; i <= days; i++) {
+    const dk = `${ym}-${String(i).padStart(2, '0')}`, wd = new Date(dk + 'T12:00:00+07:00').getUTCDay();
+    h += `<th style="text-align:center;padding:6px 4px;${wd === 0 ? 'color:var(--red)' : ''}">${i}<br><span style="font-weight:400">${WD[wd]}</span></th>`;
+  }
+  h += `<th style="text-align:center">Tổng</th></tr></thead><tbody>`;
+  R.data.forEach(e => {
+    const by = Object.fromEntries(e.rows.map(r => [r.d.date, r]));
+    const n = nameOf(e.id); let tot = 0;
+    h += `<tr><td style="position:sticky;left:0;background:#fff;white-space:nowrap"><b>${esc(n)}</b></td>`;
+    for (let i = 1; i <= days; i++) {
+      const dk = `${ym}-${String(i).padStart(2, '0')}`, r = by[dk];
+      if (!r) { h += `<td style="text-align:center;color:var(--line);padding:6px 4px">${dk > today ? '' : '–'}</td>`; continue; }
+      tot += r.st.worked;
+      const bad = r.st.missingOut || (r.v && r.v.bad), late = r.st.late;
+      const bg = bad ? 'var(--red-bg)' : late ? 'var(--amber-bg)' : '';
+      const tip = [`Vào ${hm(r.st.firstIn)}`, `Ra ${r.st.open ? 'đang làm' : hm(r.st.lastOut)}`, late ? `muộn ${late}p` : '', r.st.missingOut ? 'thiếu giờ ra' : '', r.v && r.v.bad ? `${r.v.bad} lượt không hợp lệ` : ''].filter(Boolean).join(' · ');
+      h += `<td class="mono" title="${esc(tip)}" style="text-align:center;padding:6px 4px;${bg ? `background:${bg};` : ''}">${hmm(r.st.worked)}</td>`;
+    }
+    h += `<td class="mono" style="text-align:center;font-weight:700">${hmm(tot)}</td></tr>`;
+  });
+  return h + `</tbody></table></div></div>`;
+}
+function gridTSV() {
+  const R = S.report, { days } = monthRange(R.month);
+  const head = ['Nhân viên']; for (let i = 1; i <= days; i++) head.push(String(i)); head.push('Tổng (giờ)');
+  const out = [head];
+  (R.data || []).forEach(e => {
+    const by = Object.fromEntries(e.rows.map(r => [r.d.date, r])); let tot = 0;
+    const row = [nameOf(e.id)];
+    for (let i = 1; i <= days; i++) { const r = by[`${R.month}-${String(i).padStart(2, '0')}`]; if (r) { tot += r.st.worked; row.push(hours(r.st.worked).replace('.', ',')); } else row.push(''); }
+    row.push(hours(tot).replace('.', ',')); out.push(row);
+  });
+  return out.map(r => r.join('\t')).join('\n');
 }
 function reportCSV() {
   const lines = [['Nhân viên', 'Email', 'Ngày', 'Giờ vào', 'Giờ ra', 'Số lượt', 'Giờ thực tế', 'Đi muộn (phút)', 'Về sớm (phút)', 'Thiếu giờ ra', 'Lượt không hợp lệ', 'Khoảng cách lúc vào (m)']];
@@ -752,6 +797,12 @@ function bindView() {
   const rm = document.getElementById('repMonth');
   if (rm) { rm.onchange = () => { S.report.month = rm.value || monthNow(); loadReport(); }; if (!S.report.data && !S.report.loading && S.attLoaded && S.usersLoaded) loadReport(); }
   document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { S.report.open = S.report.open === b.dataset.open ? null : b.dataset.open; render(); });
+  const gc = document.getElementById('gridCopy');
+  if (gc) gc.onclick = async () => {
+    const tsv = gridTSV();
+    try { await navigator.clipboard.writeText(tsv); toast('Đã sao chép — dán thẳng vào Excel/Google Sheets'); }
+    catch { showCSV(tsv); }
+  };
   const cp = document.getElementById('repCopy');
   if (cp) cp.onclick = async () => {
     const csv = reportCSV();
