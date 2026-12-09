@@ -305,7 +305,7 @@ const IC = {
   danhgia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 17h8"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
 };
-const LABEL = { home: 'Chấm công', history: 'Lịch sử', live: 'Trực tiếp', report: 'Báo cáo', staff: 'Nhân viên', kiosk: 'Màn hình mã', danhgia: 'Đánh giá', settings: 'Cài đặt' };
+const LABEL = { home: 'Chấm công', history: 'Lịch sử', live: 'Trực tiếp', report: 'Báo cáo', staff: 'Nhân viên', kiosk: 'Màn hình mã', danhgia: 'Đánh giá M.S.C', settings: 'Cài đặt' };
 
 function navHTML() {
   const list = S.isAdmin ? ['home', 'live', 'report', 'danhgia', 'staff', ...(usesCode() ? ['kiosk'] : []), 'settings'] : ['home', 'history', 'danhgia'];

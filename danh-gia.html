@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Đánh giá tháng · Văn phòng WASU</title>
+<title>Đánh giá M.S.C · Văn phòng WASU</title>
 <meta name="theme-color" content="#14231C">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -110,6 +110,7 @@ tbody tr.click:hover td{background:var(--surface-2)}
 .slot{display:grid;grid-template-columns:46px minmax(0,2fr) minmax(0,2fr) 300px;gap:8px;align-items:center}
 .range{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
 .range span{font-size:12px;color:var(--muted)}
+.range input{padding:8px 6px}
 .range input.bad{border-color:var(--bad)}
 .slot.rv{grid-template-columns:46px minmax(0,2.2fr) 160px 96px minmax(0,1.6fr)}
 .slot .ttl{font-weight:600}
@@ -136,7 +137,7 @@ tbody tr.click:hover td{background:var(--surface-2)}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div class="brand"><span class="mk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5BD39A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg></span><span>Văn phòng WASU<small>Đánh giá tháng · Must · Should · Could</small></span></div>
+  <div class="brand"><span class="mk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5BD39A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg></span><span>Văn phòng WASU<small>Đánh giá M.S.C · Must · Should · Could</small></span></div>
   <nav class="tabs" aria-label="Điều hướng" id="nav"></nav>
   <div class="who" id="who"></div>
 </div></header>
@@ -283,7 +284,7 @@ function render(force){
 
 /* ================= ĐĂNG NHẬP ================= */
 function renderLogin(){
-  app.innerHTML=`<div class="login"><div class="panel"><h1>Cần đăng nhập</h1><p class="sub">Đăng nhập ở app Văn phòng WASU bằng tài khoản chấm công, sau đó mở mục Đánh giá.</p><a href="./"><button class="pri">Mở trang đăng nhập</button></a></div></div>`;
+  app.innerHTML=`<div class="login"><div class="panel"><h1>Cần đăng nhập</h1><p class="sub">Đăng nhập ở app Văn phòng WASU bằng tài khoản chấm công, sau đó mở mục Đánh giá M.S.C.</p><a href="./"><button class="pri">Mở trang đăng nhập</button></a></div></div>`;
   setTimeout(()=>{if(!S.authUser)location.replace("./")},1500);
 }
 function renderDenied(){
@@ -476,7 +477,7 @@ function renderTeam(){
     ${TIERS.map(t=>`<td class="num">${r.k?r.k.s[t.k].done+"/"+r.k.s[t.k].total:"–"}</td>`).join("")}
     <td class="num">${r.k&&r.k.score!=null?(r.k.final?`<strong>${r.k.score}%</strong>`:`<span class="muted" title="Dự kiến theo tự đánh giá">${r.k.score}%*</span>`):"–"}</td><td>${r.k&&r.k.final?gradeHtml(r.k.grade):"–"}</td></tr>`).join("")}</tbody></table></div>
   <p class="small muted" style="margin:0">% in đậm là kết quả đã chốt. Dấu * là % dự kiến theo tự đánh giá, chưa được quản lý duyệt.</p>`
-  :`<div class="panel"><div class="empty"><strong>${S.teamLoading?"Đang tải…":"Chưa có nhân sự trong phòng ban bạn quản lý"}</strong><span>Nhân viên mở mục Đánh giá trong app và chọn phòng ban để tham gia.</span></div></div>`}`;
+  :`<div class="panel"><div class="empty"><strong>${S.teamLoading?"Đang tải…":"Chưa có nhân sự trong phòng ban bạn quản lý"}</strong><span>Nhân viên mở mục Đánh giá M.S.C trong app và chọn phòng ban để tham gia.</span></div></div>`}`;
   bindTeamHead();bindRows();const df=document.getElementById("tm-dept");if(df)df.onchange=e=>{S.deptFilter=e.target.value;render(true)};
 }
 function adjEditor(items,rs){
@@ -538,7 +539,7 @@ function renderSetup(){
   const memCount=id=>ms.filter(([,m])=>m.deptId===id).length;
   const c=sc();const g=k=>((c.grades||[]).find(x=>x.k===k)||{}).min;
   app.innerHTML=`<div><h1>Thiết lập</h1><p class="sub">Phòng ban, người duyệt và cách tính % KPI.</p></div>
-  <div class="note">Ai đang hoạt động trong app chấm công đều vào được mục Đánh giá. Thêm, khóa hoặc mở khóa nhân viên ở mục <a class="back" href="./#staff">Nhân viên</a> của app chấm công.</div>
+  <div class="note">Ai đang hoạt động trong app chấm công đều vào được mục Đánh giá M.S.C. Thêm, khóa hoặc mở khóa nhân viên ở mục <a class="back" href="./#staff">Nhân viên</a> của app chấm công.</div>
   <div class="panel"><h2>1. Phòng ban</h2>
     <form class="row" id="dp-add"><label class="f grow">Tên phòng ban mới<input id="dp-name" maxlength="60" required placeholder="VD: Marketing"></label><button class="pri" type="submit">Thêm phòng ban</button></form>
     ${ds.length?`<div class="tbl-wrap"><table><thead><tr><th>Phòng ban</th><th>Người duyệt</th><th class="num">Thành viên</th><th></th></tr></thead><tbody>
@@ -553,7 +554,7 @@ function renderSetup(){
       <td><select id="md-${esc(uid)}" data-md="${esc(uid)}" aria-label="Phòng ban">${ds.map(([id,d])=>`<option value="${esc(id)}"${id===m.deptId?" selected":""}>${esc(d.name)}</option>`).join("")}${S.depts[m.deptId]?"":`<option selected value="">(Đã xóa)</option>`}</select></td>
       <td><select id="mr-${esc(uid)}" data-mr="${esc(uid)}" aria-label="Vai trò"><option value="staff"${isMgr?"":" selected"}>Nhân viên</option><option value="mgr"${isMgr?" selected":""}>Quản lý duyệt</option></select></td>
       <td class="nw"><button class="ghost danger" data-mx="${esc(uid)}">${cl("mx-"+uid,"Gỡ","Bấm lần nữa để gỡ")}</button></td></tr>`}).join("")}</tbody></table></div>
-    <p class="small muted" style="margin:0">Mỗi người tự chọn phòng ban khi mở mục Đánh giá lần đầu. Một phòng ban có thể có nhiều người duyệt. Gỡ thành viên không xóa kế hoạch đã lưu.</p>`
+    <p class="small muted" style="margin:0">Mỗi người tự chọn phòng ban khi mở mục Đánh giá M.S.C lần đầu. Một phòng ban có thể có nhiều người duyệt. Gỡ thành viên không xóa kế hoạch đã lưu.</p>`
     :`<div class="empty"><strong>Chưa có thành viên</strong><span>Nhân sự đăng nhập và chọn phòng ban ở mục Của tôi.</span></div>`}
   </div>
   <form class="panel" id="sc-form"><h2>3. Cách tính điểm & xếp loại</h2>
