@@ -170,7 +170,8 @@ const STATES={
   none:["Chưa lập kế hoạch","st-none"],plan_draft:["Đang soạn kế hoạch","st-none"],plan_pending:["Chờ duyệt kế hoạch","st-warn"],plan_returned:["Kế hoạch bị trả lại","st-bad"],
   executing:["Đang thực hiện","st-info"],review_pending:["Chờ duyệt đánh giá","st-warn"],review_returned:["Đánh giá bị trả lại","st-bad"],done:["Hoàn tất","st-good"]};
 const VIEWS=[["cua-toi","Của tôi"],["cho-duyet","Chờ duyệt"],["phong-ban","Phòng ban"],["thiet-lap","Thiết lập"]];
-const DEF_SC={mode:"sum",w:{must:100,should:20,could:10},grades:[{k:"A",min:110},{k:"B",min:85},{k:"C",min:60},{k:"D",min:0}]};
+const DEF_PAY={A:110,B:100,C:75,D:50};
+const DEF_SC={mode:"sum",pay:{A:110,B:100,C:75,D:50},w:{must:100,should:20,could:10},grades:[{k:"A",min:110},{k:"B",min:85},{k:"C",min:60},{k:"D",min:0}]};
 
 const S={db:null,auth:null,authUser:null,me:null,email:"",isAdmin:false,allowed:null,
   depts:{},members:{},names:{},profile:null,scoring:null,loaded:{depts:false,members:false},
@@ -236,6 +237,21 @@ function scoreOf(items,results,adj,cfg){
   // Cộng dồn: mỗi nhóm đóng góp tối đa đúng trọng số của nhóm (VD Must 100 + Should 20 + Could 10 = tối đa 130%)
   const score=add?tot/100:(den?tot/den:null);
   return{score:score==null?null:r1(score),grade:score==null?null:gradeOf(score,cfg),per}}
+function payOf(g,cfg){cfg=cfg||sc();const p=Object.assign({},DEF_PAY,cfg.pay||{});return g?Number(p[g]):null}
+function money(n){return Math.round(n).toLocaleString("vi-VN")+" đ"}
+function payGuideHtml(){
+  const c=sc(),G=(c.grades||DEF_SC.grades).slice().sort((a,b)=>b.min-a.min);
+  const base=num(S.baseSalary);
+  const rows=G.map((g,i)=>{const hi=i===0?null:G[i-1].min;const range=hi==null?`Từ ${g.min}% trở lên`:(g.min>0?`${g.min}% đến dưới ${hi}%`:`Dưới ${hi}%`);const pc=payOf(g.k);
+    return `<tr><td>${gradeHtml(g.k)}</td><td>${range}</td><td class="num"><strong>${pc}%</strong></td>${base?`<td class="num">${money(base*pc/100)}</td>`:""}</tr>`}).join("");
+  return `<div class="panel" id="pay-guide"><div class="row between center"><h2>Cách tính lương theo xếp loại</h2><button class="ghost" id="pay-close">Đóng</button></div>
+  <p class="small muted" style="margin:0">Lương thực nhận = Lương cơ bản × % lương theo xếp loại tháng (xếp loại do quản lý chốt).</p>
+  <div class="tbl-wrap"><table><thead><tr><th>Xếp loại</th><th>% hoàn thành KPI</th><th class="num">% lương</th>${base?"<th class='num'>Thực nhận</th>":""}</tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="row"><label class="f">Thử với lương cơ bản (VNĐ, không lưu lại)<input id="pay-base" type="number" inputmode="numeric" min="0" step="100000" placeholder="VD: 8000000" value="${esc(S.baseSalary||"")}" style="width:220px"></label></div></div>`}
+function bindPayGuide(){const b=document.getElementById("pay-btn");if(b)b.onclick=()=>{S.showPay=!S.showPay;render(true)};
+  const c=document.getElementById("pay-close");if(c)c.onclick=()=>{S.showPay=false;render(true)};
+  const i=document.getElementById("pay-base");if(i)i.onchange=()=>{S.baseSalary=i.value;render(true);const j=document.getElementById("pay-base");if(j)j.focus()}}
+function payBtn(){return `<button id="pay-btn" type="button">${S.showPay?"Ẩn cách tính lương":"Cách tính lương"}</button>`}
 function gradeHtml(g){return g?`<span class="grade g-${esc(g)}">${esc(g)}</span>`:"–"}
 function summarize(items,results,adj){
   const o={};TIERS.forEach(t=>o[t.k]={done:0,total:0});
@@ -245,7 +261,8 @@ function summaryHtml(items,results,adj,final,labelScore){
   const s=summarize(items,results,adj);const k=final||scoreOf(items,results,adj);
   const kp=scoreOf(items,results,adj);
   return `<div class="sum">${TIERS.map(t=>`<div class="c"><div class="label">${t.tag} · TB ${kp.per[t.k]==null?"–":Math.round(kp.per[t.k])+"%"}</div><div class="v">${s[t.k].done}<span class="muted" style="font-size:14px">/${s[t.k].total} xong</span></div></div>`).join("")}
-  <div class="c hl"><div class="label">${labelScore||(final?"% hoàn thành KPI":"% hoàn thành KPI (dự kiến)")}</div><div class="v">${k.score==null?"–":k.score+"%"}${gradeHtml(k.grade)}</div></div></div>`}
+  <div class="c hl"><div class="label">${labelScore||(final?"% hoàn thành KPI":"% hoàn thành KPI (dự kiến)")}</div><div class="v">${k.score==null?"–":k.score+"%"}${gradeHtml(k.grade)}</div></div>
+  <div class="c hl"><div class="label">${final?"% lương được hưởng":"% lương (dự kiến)"}</div><div class="v">${k.grade?(k.pay!=null?k.pay:payOf(k.grade))+"%":"–"}</div></div></div>`}
 
 /* ---------- vai trò ---------- */
 function myDeptsManaged(){return Object.entries(S.depts).filter(([,d])=>(d.managerIds||[]).includes(S.me)).map(([id])=>id)}
@@ -325,7 +342,7 @@ function renderMine(){
   if(planEditable)body=planForm();
   else if(st==="plan_pending")body=`<div class="panel"><div class="row between center"><h2>Kế hoạch đã gửi</h2><span class="small muted">Đã khóa, chỉ sửa được khi quản lý trả lại</span></div>${itemsTable(p.items||[],null)}</div>`;
   else if(reviewEditable)body=reviewForm(a.plan.items);
-  else if(st==="review_pending"||st==="done"){const its=itemsFor(p,a),rs=resultsFor(p,a);const adj=st==="done"?a.review.mgrProgress:null;const fin=st==="done"&&a.review.score!=null?{score:a.review.score,grade:a.review.grade}:null;
+  else if(st==="review_pending"||st==="done"){const its=itemsFor(p,a),rs=resultsFor(p,a);const adj=st==="done"?a.review.mgrProgress:null;const fin=st==="done"&&a.review.score!=null?{score:a.review.score,grade:a.review.grade,pay:a.review.payPct}:null;
     body=`<div class="panel"><div class="row between center"><h2>Kết quả cuối tháng</h2>${st==="review_pending"?`<span class="small muted">Đã khóa, chỉ sửa được khi quản lý trả lại</span>`:""}</div>${summaryHtml(its,rs,adj,fin)}${itemsTable(its,rs,adj)}
     ${(st==="done"?a.review.selfComment:p.selfComment)?`<div><div class="label">Tự nhận xét</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(st==="done"?a.review.selfComment:p.selfComment)}</p></div>`:""}</div>`}
   else body=`<div class="panel">${itemsTable(itemsFor(p,a),null)}</div>`;
@@ -338,8 +355,8 @@ function renderMine(){
 }
 function mineHead(m,st){
   return `<div class="row between"><div><h1>Kế hoạch ${esc(periodLabel(S.period).toLowerCase())}</h1><p class="sub">${esc(nm(S.me))}${m.title?" · "+esc(m.title):""} · ${esc(deptName(m.deptId))}${st?" &nbsp;"+pill(st):""}</p></div>
-  <label class="f">Tháng<input type="month" id="my-period" value="${S.period}"></label></div>`}
-function bindMineHead(){const el=document.getElementById("my-period");if(el)el.onchange=e=>{if(e.target.value)changePeriod(e.target.value)}}
+  <div class="row">${payBtn()}<label class="f">Tháng<input type="month" id="my-period" value="${S.period}"></label></div></div>${S.showPay?payGuideHtml():""}`}
+function bindMineHead(){bindPayGuide();const el=document.getElementById("my-period");if(el)el.onchange=e=>{if(e.target.value)changePeriod(e.target.value)}}
 let leaveArmed=0;
 function changePeriod(p){
   if(S.dirty){const t=Date.now();if(t-leaveArmed>4000){leaveArmed=t;toast("Bạn có thay đổi chưa lưu. Chọn lại tháng lần nữa để bỏ thay đổi.");render(true);return}}
@@ -444,8 +461,8 @@ function maybeLoadTeam(){if(isManager())loadTeam(false)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.allowed&&isManager())loadTeam(true)});
 async function refreshEntry(uid,p){try{const[ps,as]=await Promise.all([planRef(uid,p).get(),apprRef(uid,p).get()]);S.team[uid+"__"+p]={p:ps.exists?ps.data():null,a:as.exists?as.data():null}}catch(e){}render(true)}
 function teamHead(title,sub){return `<div class="row between"><div><h1>${title}</h1><p class="sub">${sub}</p></div>
-  <div class="row"><label class="f">Tháng<input type="month" id="tm-period" value="${S.teamPeriod}"></label><button id="tm-refresh" ${S.teamLoading?"disabled":""}>${S.teamLoading?"Đang tải…":"Làm mới"}</button></div></div>`}
-function bindTeamHead(){document.getElementById("tm-period").onchange=e=>{if(e.target.value){S.teamPeriod=e.target.value;loadTeam(true)}};document.getElementById("tm-refresh").onclick=()=>loadTeam(true)}
+  <div class="row"><label class="f">Tháng<input type="month" id="tm-period" value="${S.teamPeriod}"></label><button id="tm-refresh" ${S.teamLoading?"disabled":""}>${S.teamLoading?"Đang tải…":"Làm mới"}</button>${payBtn()}</div></div>${S.showPay?payGuideHtml():""}`}
+function bindTeamHead(){bindPayGuide();document.getElementById("tm-period").onchange=e=>{if(e.target.value){S.teamPeriod=e.target.value;loadTeam(true)}};document.getElementById("tm-refresh").onclick=()=>loadTeam(true)}
 function renderQueue(){
   const rows=[];
   scopeUids().forEach(uid=>[S.teamPeriod,prevMonth(S.teamPeriod)].forEach(p=>{const e=S.team[uid+"__"+p];if(!e)return;const st=stateOf(e.p,e.a);
@@ -461,7 +478,7 @@ function renderQueue(){
 function bindRows(){app.querySelectorAll("tr.click").forEach(tr=>{const go=()=>{S.detail={uid:tr.dataset.u,period:tr.dataset.p};S.adj={};render(true);refreshEntry(tr.dataset.u,tr.dataset.p)};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}})}
 function teamRowScore(e,st){
   const its=itemsFor(e.p,e.a);
-  if(st==="done"){const a=e.a.review;if(a.score!=null)return{score:a.score,grade:a.grade,final:true,s:summarize(its,a.results||{},a.mgrProgress)};const k=scoreOf(its,a.results||{},a.mgrProgress);return Object.assign(k,{final:true,s:summarize(its,a.results||{},a.mgrProgress)})}
+  if(st==="done"){const a=e.a.review;if(a.score!=null)return{score:a.score,grade:a.grade,pay:a.payPct,final:true,s:summarize(its,a.results||{},a.mgrProgress)};const k=scoreOf(its,a.results||{},a.mgrProgress);return Object.assign(k,{final:true,s:summarize(its,a.results||{},a.mgrProgress)})}
   if(st==="review_pending"){const rs=e.p.review||{};const k=scoreOf(its,rs);return Object.assign(k,{final:false,s:summarize(its,rs)})}
   return null}
 function renderTeam(){
@@ -473,10 +490,10 @@ function renderTeam(){
   ${deptIds.length>1?`<div class="row"><label class="f">Phòng ban<select id="tm-dept" style="width:auto"><option value="">Tất cả</option>${deptIds.map(id=>`<option value="${esc(id)}"${id===S.deptFilter?" selected":""}>${esc(deptName(id))}</option>`).join("")}</select></label></div>`:""}
   ${tot?`<div class="sum"><div class="c hl"><div class="label">% KPI TB đã chốt</div><div class="v">${nS?r1(sumS/nS)+"%":"–"}</div></div>${(sc().grades||DEF_SC.grades).map(g=>`<div class="c"><div class="label">Xếp loại ${esc(g.k)}</div><div class="v">${gc[g.k]||0}</div></div>`).join("")}</div>
   <div class="chips">${Object.keys(STATES).filter(k=>cnt[k]).map(k=>`<span class="pill ${STATES[k][1]}">${STATES[k][0]}: ${cnt[k]}</span>`).join("")}</div>
-  <div class="tbl-wrap"><table><thead><tr><th>Nhân sự</th><th>Phòng ban</th><th>Trạng thái</th><th class="num">Must</th><th class="num">Should</th><th class="num">Could</th><th class="num">% KPI</th><th>Xếp loại</th></tr></thead><tbody>
+  <div class="tbl-wrap"><table><thead><tr><th>Nhân sự</th><th>Phòng ban</th><th>Trạng thái</th><th class="num">Must</th><th class="num">Should</th><th class="num">Could</th><th class="num">% KPI</th><th>Xếp loại</th><th class="num">% lương</th></tr></thead><tbody>
   ${rows.map(r=>`<tr class="click" data-u="${esc(r.uid)}" data-p="${S.teamPeriod}" tabindex="0"><td><strong>${esc(nm(r.uid))}</strong><div class="small muted">${esc((S.members[r.uid]||{}).title||"")}</div></td><td>${esc(deptName((S.members[r.uid]||{}).deptId))}</td><td>${pill(r.st)}</td>
     ${TIERS.map(t=>`<td class="num">${r.k?r.k.s[t.k].done+"/"+r.k.s[t.k].total:"–"}</td>`).join("")}
-    <td class="num">${r.k&&r.k.score!=null?(r.k.final?`<strong>${r.k.score}%</strong>`:`<span class="muted" title="Dự kiến theo tự đánh giá">${r.k.score}%*</span>`):"–"}</td><td>${r.k&&r.k.final?gradeHtml(r.k.grade):"–"}</td></tr>`).join("")}</tbody></table></div>
+    <td class="num">${r.k&&r.k.score!=null?(r.k.final?`<strong>${r.k.score}%</strong>`:`<span class="muted" title="Dự kiến theo tự đánh giá">${r.k.score}%*</span>`):"–"}</td><td>${r.k&&r.k.final?gradeHtml(r.k.grade):"–"}</td><td class="num">${r.k&&r.k.final&&r.k.grade?`<strong>${r.k.pay!=null?r.k.pay:payOf(r.k.grade)}%</strong>`:"–"}</td></tr>`).join("")}</tbody></table></div>
   <p class="small muted" style="margin:0">% in đậm là kết quả đã chốt. Dấu * là % dự kiến theo tự đánh giá, chưa được quản lý duyệt.</p>`
   :`<div class="panel"><div class="empty"><strong>${S.teamLoading?"Đang tải…":"Chưa có nhân sự trong phòng ban bạn quản lý"}</strong><span>Nhân viên mở mục Đánh giá M.S.C trong app và chọn phòng ban để tham gia.</span></div></div>`}`;
   bindTeamHead();bindRows();const df=document.getElementById("tm-dept");if(df)df.onchange=e=>{S.deptFilter=e.target.value;render(true)};
@@ -491,7 +508,7 @@ function renderDetail(){
   let content="",actions="";const its=itemsFor(p,a);
   if(st==="plan_pending"){content=`<h2>Kế hoạch chờ duyệt</h2><p class="small muted" style="margin:0">Gửi lúc ${esc(dt(p.planSubmittedAt))}. Sau khi duyệt, nhân viên không sửa được nội dung kế hoạch.</p>${itemsTable(p.items||[],null)}`;actions="plan"}
   else if(st==="review_pending"){const rs=p.review||{};content=`<h2>Tự đánh giá chờ duyệt</h2><p class="small muted" style="margin:0">Gửi lúc ${esc(dt(p.reviewSubmittedAt))}.</p><div id="d-sum">${summaryHtml(its,rs,canAct?S.adj:null,null,canAct?"% KPI sẽ chốt":"% KPI dự kiến")}</div>${itemsTable(its,rs)}${p.selfComment?`<div><div class="label">Tự nhận xét</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(p.selfComment)}</p></div>`:""}`;actions="review"}
-  else{const rv=st==="done"?a.review:null;const rs=rv?rv.results||{}:null;const fin=rv&&rv.score!=null?{score:rv.score,grade:rv.grade}:null;
+  else{const rv=st==="done"?a.review:null;const rs=rv?rv.results||{}:null;const fin=rv&&rv.score!=null?{score:rv.score,grade:rv.grade,pay:rv.payPct}:null;
     content=`<h2>${st==="done"?"Kết quả đã duyệt":"Kế hoạch"}</h2>${rs?summaryHtml(its,rs,rv.mgrProgress,fin):""}${its.length?itemsTable(its,rs,rv&&rv.mgrProgress):`<div class="empty"><strong>Nhân sự chưa gửi kế hoạch tháng này</strong></div>`}
     ${a&&a.plan&&a.plan.state==="approved"?`<p class="small muted" style="margin:0">Kế hoạch duyệt bởi ${esc(byN(a.plan))} · ${esc(dt(a.plan.at))}${rv?` · Đánh giá duyệt bởi ${esc(byN(rv))} · ${esc(dt(rv.at))}`:""}</p>`:""}
     ${rv&&rv.comment?`<div><div class="label">Nhận xét của quản lý</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(rv.comment)}</p></div>`:""}`}
@@ -524,7 +541,7 @@ async function decide(uid,period,phase,ok,comment,btn){
     else{const results=cleanReview(p.review);const its=a.plan.items||[];const adj={};
       its.forEach(i=>{const v=S.adj[i.id]!=null?S.adj[i.id]:prog(results[i.id]);adj[i.id]=v==null?0:v});
       const cfg=clone(sc());const k=scoreOf(its,results,adj,cfg);
-      a.review={state:ok?"approved":"returned",rev:p.reviewRev,results:ok?results:null,mgrProgress:ok?adj:null,score:ok?k.score:null,grade:ok?k.grade:null,scoring:ok?cfg:null,selfComment:ok?(p.selfComment||""):"",by:S.me,byName:myName(),at:now(),comment:comment.slice(0,2000)}}
+      a.review={state:ok?"approved":"returned",rev:p.reviewRev,results:ok?results:null,mgrProgress:ok?adj:null,score:ok?k.score:null,grade:ok?k.grade:null,payPct:ok?payOf(k.grade,cfg):null,scoring:ok?cfg:null,selfComment:ok?(p.selfComment||""):"",by:S.me,byName:myName(),at:now(),comment:comment.slice(0,2000)}}
     await apprRef(uid,period).set(a);S.adj={};toast(ok?(phase==="review"?"Đã duyệt và chốt % KPI":"Đã duyệt"):"Đã trả lại cho nhân viên");await refreshEntry(uid,period)}
   catch(e){writeErr(e)}finally{btn.disabled=false}}
 async function reopenPhase(uid,period,phase){
@@ -558,11 +575,12 @@ function renderSetup(){
     <p class="small muted" style="margin:0">Mỗi người tự chọn phòng ban khi mở mục Đánh giá M.S.C lần đầu. Một phòng ban có thể có nhiều người duyệt. Gỡ thành viên không xóa kế hoạch đã lưu.</p>`
     :`<div class="empty"><strong>Chưa có thành viên</strong><span>Nhân sự đăng nhập và chọn phòng ban ở mục Của tôi.</span></div>`}
   </div>
-  <form class="panel" id="sc-form"><h2>3. Cách tính điểm & xếp loại</h2>
+  <form class="panel" id="sc-form"><h2>3. Cách tính điểm, xếp loại & lương</h2>
     <p class="small muted" style="margin:0">% mỗi nhóm = trung bình % các hạng mục trong nhóm (Hoàn thành = 100%). % hoàn thành KPI = cộng dồn: Must × trọng số Must + Should × trọng số Should + Could × trọng số Could. Ví dụ trọng số 100/20/10: Must đạt 90%, Should 50%, Could 100% → 90 + 10 + 10 = 110%. Thay đổi chỉ áp dụng cho các phiếu chốt sau thời điểm lưu; phiếu đã chốt giữ nguyên.</p>
     <div class="row">${TIERS.map(t=>`<label class="f">Trọng số ${t.tag} (%)<input class="sm" type="number" min="0" max="200" id="sw-${t.k}" value="${Number(c.w[t.k])||0}"></label>`).join("")}
 <span class="small muted grow" style="padding-bottom:10px">Tổng tối đa: <strong id="sw-sum">${(+c.w.must||0)+(+c.w.should||0)+(+c.w.could||0)}%</strong></span></div>
     <div class="row">${["A","B","C"].map(k=>`<label class="f">Xếp loại ${k} từ (% KPI)<input class="sm" type="number" min="0" max="300" id="sg-${k}" value="${g(k)==null?"":g(k)}"></label>`).join("")}<span class="small muted" style="padding-bottom:10px">Dưới mức C là D.</span></div>
+    <div class="row">${["A","B","C","D"].map(k=>`<label class="f">% lương khi đạt ${k}<input class="sm" type="number" min="0" max="300" id="sp-${k}" value="${payOf(k,c)}"></label>`).join("")}</div>
     <div class="row between center"><span class="small muted" id="sc-msg"></span><button class="pri" type="submit">Lưu cách tính</button></div>
   </form>`;
   document.getElementById("dp-add").onsubmit=async e=>{e.preventDefault();const n=document.getElementById("dp-name").value.trim();if(!n)return;try{await S.db.collection("msc_departments").add({name:n,managerIds:[],createdAt:now()});toast("Đã thêm phòng ban "+n)}catch(err){writeErr(err)}};
@@ -584,7 +602,8 @@ function renderSetup(){
     const A=num(document.getElementById("sg-A").value),B=num(document.getElementById("sg-B").value),C=num(document.getElementById("sg-C").value);
     if([A,B,C].some(x=>x==null||x<0)||!(A>B&&B>C))return toast("Ngưỡng xếp loại phải theo thứ tự A > B > C.");
     if(A>sum)return toast("Ngưỡng A ("+A+"%) đang cao hơn mức tối đa có thể đạt ("+sum+"%).");
-    try{await S.db.doc("msc_settings/scoring").set({mode:"sum",w,grades:[{k:"A",min:A},{k:"B",min:B},{k:"C",min:C},{k:"D",min:0}],updatedAt:now(),by:S.me});toast("Đã lưu cách tính điểm")}catch(err){writeErr(err)}};
+    const pay={};for(const k of ["A","B","C","D"]){const v=num(document.getElementById("sp-"+k).value);if(v==null||v<0)return toast("Nhập % lương cho xếp loại "+k+".");pay[k]=v}
+    try{await S.db.doc("msc_settings/scoring").set({mode:"sum",w,pay,grades:[{k:"A",min:A},{k:"B",min:B},{k:"C",min:C},{k:"D",min:0}],updatedAt:now(),by:S.me});toast("Đã lưu cách tính điểm")}catch(err){writeErr(err)}};
 }
 
 /* ---------- lỗi ghi ---------- */
