@@ -373,7 +373,7 @@ function stepper(st){
   return `<div class="steps">${names.map((n,k)=>`<div class="step ${k===ret?"ret":k<i?"done":k===i?"cur":""}"><span class="n">BƯỚC ${k+1}${k<i&&k!==ret?" · XONG":k===ret?" · CẦN SỬA":""}</span><span class="t">${n}</span></div>`).join("")}</div>`}
 function planForm(){
   const f=S.form;
-  return `<div class="panel"><div class="row between center"><h2>Đầu việc trong tháng</h2><span class="small muted">Điền theo thứ tự: đủ 4 Must → mở Should; đủ 2 Should → mở Could. Should và Could không bắt buộc. Cột cuối: từ ngày – đến ngày</span></div>
+  return `<div class="panel"><div class="row between center"><h2>Đầu việc trong tháng</h2><span class="small muted">Điền lần lượt Must → Should → Could. Đủ 4 Must là gửi được; Should và Could không bắt buộc. Cột cuối: từ ngày – đến ngày</span></div>
   ${TIERS.map(t=>`<div class="tier" data-tier="${t.k}"><div class="tier-h"><span class="tag t-${t.k}">${t.tag}</span><h3>${t.vn}</h3><span class="lockmsg" data-lockmsg="${t.k}"></span><span class="muted">${t.k==="must"?"bắt buộc đủ "+t.n+" đầu việc":"tối đa "+t.n+" đầu việc, không bắt buộc"} · ${t.k==="must"?"tối đa":"cộng thêm tối đa"} ${Number(sc().w[t.k])||0}% KPI</span></div>
     ${SLOTS.filter(s=>s.tier===t.k).map(s=>{const it=f.items.find(i=>i.id===s.id);return `<div class="slot">${tag(s)}
       <input id="pt-${s.id}" data-i="${s.id}" data-f="title" maxlength="160" value="${esc(it.title)}" placeholder="Công việc cần làm" aria-label="${s.code}: công việc">
@@ -390,14 +390,14 @@ function applyLocks(){TIERS.forEach(t=>{const open=tierOpen(t.k),box=app.querySe
   const m=box.querySelector("[data-lockmsg]");if(m)m.textContent=open?"":(t.k==="should"?"🔒 Điền đủ 4 Must để mở":"🔒 Điền đủ 4 Must và 2 Should để mở")})}
 function badRange(){return S.form.items.filter(i=>i.from&&i.to&&i.from>i.to)}
 function bindPlanForm(){
-  const msg=()=>{applyLocks();const n=planMissing(),b=badRange(),oe=orderErr(),el=document.getElementById("pf-msg");
+  const msg=()=>{const n=planMissing(),b=badRange(),el=document.getElementById("pf-msg");
     app.querySelectorAll('.range input').forEach(x=>x.classList.toggle("bad",b.some(i=>i.id===x.dataset.i)));
-    if(el)el.textContent=oe?oe:b.length?`${b.map(i=>(SLOTS.find(x=>x.id===i.id)||{}).code).join(", ")}: "từ ngày" đang sau "đến ngày".`:n?`Còn ${n} đầu việc Must chưa điền.`:`Đã đủ 4 Must, tổng cộng ${S.form.items.filter(i=>i.title.trim()).length} đầu việc. Có thể gửi duyệt.`};msg();
+    if(el)el.textContent=b.length?`${b.map(i=>(SLOTS.find(x=>x.id===i.id)||{}).code).join(", ")}: "từ ngày" đang sau "đến ngày".`:n?`Còn ${n} đầu việc Must chưa điền.`:`Đã đủ 4 Must, tổng cộng ${S.form.items.filter(i=>i.title.trim()).length} đầu việc. Có thể gửi duyệt.`};msg();
   app.querySelectorAll("[data-i]").forEach(el=>{const h=()=>{const it=S.form.items.find(i=>i.id===el.dataset.i);it[el.dataset.f]=el.value;
     if(el.dataset.f==="from"&&el.value){const t=document.getElementById("pt2-"+it.id);if(t){t.min=el.value;if(!it.to){it.to=el.value;t.value=el.value}}}
     S.dirty=true;msg()};el.oninput=h;el.onchange=h});
-  document.getElementById("pf-save").onclick=e=>{if(orderErr())return toast(orderErr());if(badRange().length)return toast("Có đầu việc \"từ ngày\" sau \"đến ngày\". Sửa lại rồi lưu.");savePlan(false,e.target)};
-  document.getElementById("pf-submit").onclick=e=>{if(planMissing())return toast("Cần điền đủ 4 đầu việc Must trước khi gửi.");if(orderErr())return toast(orderErr());if(badRange().length)return toast("Có đầu việc \"từ ngày\" sau \"đến ngày\". Sửa lại rồi gửi.");if(!armed("sp"))return;savePlan(true,e.target)};
+  document.getElementById("pf-save").onclick=e=>{if(badRange().length)return toast("Có đầu việc \"từ ngày\" sau \"đến ngày\". Sửa lại rồi lưu.");savePlan(false,e.target)};
+  document.getElementById("pf-submit").onclick=e=>{if(planMissing())return toast("Cần điền đủ 4 đầu việc Must trước khi gửi.");if(badRange().length)return toast("Có đầu việc \"từ ngày\" sau \"đến ngày\". Sửa lại rồi gửi.");if(!armed("sp"))return;savePlan(true,e.target)};
 }
 function reviewForm(items){
   const f=S.form;
