@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Đánh giá tháng · Văn phòng WASU</title>
+<meta name="theme-color" content="#14231C">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lexend:wght@500;600;700&display=swap">
+<style>
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --surface-2:#EEF1F6; --ink:#152033; --muted:#5A6678; --line:#D9DFE8;
+  --accent:#1E5A43; --accent-ink:#FFFFFF; --accent-soft:#E2F1E9;
+  --good:#17804A; --good-soft:#DFF3E7; --warn:#A86300; --warn-soft:#FBEFD9; --bad:#B42323; --bad-soft:#F8E0E0; --info:#3A5BA0; --info-soft:#E4EAF6;
+  --display:"Lexend","Be Vietnam Pro",system-ui,sans-serif; --body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:10px; color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0F1520; --surface:#172030; --surface-2:#1E293B; --ink:#E6ECF5; --muted:#9AA7BA; --line:#2C3A50;
+  --accent:#5BD39A; --accent-ink:#0B1A13; --accent-soft:#16342A;
+  --good:#5CCB8E; --good-soft:#163A28; --warn:#E9AE57; --warn-soft:#3B2C12; --bad:#F08A8A; --bad-soft:#3E1C1C; --info:#93AEE6; --info-soft:#1E2A44; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding-block:10px}
+.brand{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand .mk{width:30px;height:30px;border-radius:8px;background:#14231C;display:grid;place-items:center}
+.brand small{display:block;font-family:var(--body);font-weight:500;font-size:12px;color:var(--muted)}
+a.back{color:var(--accent);text-decoration:none;font-weight:600;font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav.tabs a{padding:7px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+nav.tabs a:hover{background:var(--surface-2);color:var(--ink)}
+nav.tabs a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.who{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.who img{width:26px;height:26px;border-radius:50%}
+.badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
+main{padding-block:22px 60px;display:grid;gap:18px}
+h1{font-family:var(--display);font-size:24px;font-weight:600;margin:0;letter-spacing:-.015em;text-wrap:balance}
+h2{font-family:var(--display);font-size:16px;font-weight:600;margin:0;text-wrap:balance}
+h3{font-size:13px;margin:0;font-weight:600}
+.sub{color:var(--muted);margin:2px 0 0}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.between{justify-content:space-between}
+.center{align-items:center}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:14px;min-width:0}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+label.f{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;width:100%}
+input[type=month]{width:auto}
+input.sm{width:84px}
+textarea{resize:vertical;min-height:64px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input:disabled,select:disabled,textarea:disabled{background:var(--surface-2);color:var(--muted)}
+button{font:inherit;font-weight:600;border-radius:8px;padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){background:var(--surface-2)}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.pri:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
+button.ok{background:var(--good);border-color:var(--good);color:#fff}
+button.ok:hover:not(:disabled){filter:brightness(1.08);background:var(--good)}
+button.ghost{border-color:transparent;background:transparent;color:var(--accent);padding:6px 8px}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--surface-2);white-space:nowrap}
+td.nw{white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover td{background:var(--surface-2)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.st-none{background:var(--surface-2);color:var(--muted)}
+.st-info{background:var(--info-soft);color:var(--info)}
+.st-warn{background:var(--warn-soft);color:var(--warn)}
+.st-bad{background:var(--bad-soft);color:var(--bad)}
+.st-good{background:var(--good-soft);color:var(--good)}
+.grade{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:7px;font-family:var(--display);font-weight:700;font-size:14px}
+.g-A{background:var(--good-soft);color:var(--good)}.g-B{background:var(--info-soft);color:var(--info)}.g-C{background:var(--warn-soft);color:var(--warn)}.g-D{background:var(--bad-soft);color:var(--bad)}
+.tag{display:inline-grid;place-items:center;min-width:38px;height:24px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.t-must{background:var(--accent);color:var(--accent-ink)}
+.t-should{background:var(--info-soft);color:var(--info)}
+.t-could{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.note{padding:10px 14px;border-radius:8px;background:var(--surface-2);color:var(--muted);font-size:13px}
+.note.warn{background:var(--warn-soft);color:var(--warn)}
+.note.bad{background:var(--bad-soft);color:var(--bad)}
+.note.good{background:var(--good-soft);color:var(--good)}
+.note strong{color:inherit}
+.empty{padding:28px;text-align:center;color:var(--muted);display:grid;gap:8px;justify-items:center}
+.empty strong{color:var(--ink);font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.step{display:grid;gap:4px;padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1px solid transparent;min-width:0}
+.step .n{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.05em}
+.step .t{font-weight:600;font-size:13px}
+.step.done{background:var(--good-soft)}.step.done .n,.step.done .t{color:var(--good)}
+.step.cur{background:var(--surface);border-color:var(--accent)}.step.cur .n{color:var(--accent)}
+.step.ret{background:var(--bad-soft)}.step.ret .n,.step.ret .t{color:var(--bad)}
+@media (max-width:640px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tier{display:grid;gap:10px}
+.tier-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tier-h .muted{font-size:12px}
+.slot{display:grid;grid-template-columns:46px minmax(0,2fr) minmax(0,2fr) 150px;gap:8px;align-items:center}
+.slot.rv{grid-template-columns:46px minmax(0,2.2fr) 160px 96px minmax(0,1.6fr)}
+.slot .ttl{font-weight:600}
+.slot .out{color:var(--muted);font-size:12px}
+@media (max-width:820px){.slot,.slot.rv{grid-template-columns:46px minmax(0,1fr)}.slot>*:nth-child(n+3){grid-column:2}}
+.hr{height:1px;background:var(--line)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.sum .c{padding:10px 12px;border-radius:8px;background:var(--surface-2)}
+.sum .c.hl{background:var(--accent-soft)}
+.sum .v{font-family:var(--display);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px}
+.bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;width:64px;display:inline-block;vertical-align:middle;margin-left:6px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:2px 8px;border-radius:6px;background:var(--surface-2);font-size:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:500;z-index:20;max-width:calc(100% - 32px)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.grow{flex:1 1 220px}
+.login{max-width:420px;margin:12vh auto 0;text-align:center}
+.login .panel{justify-items:center;padding:32px 24px}
+.gbtn{display:inline-flex;align-items:center;gap:10px;padding:10px 18px}
+.formula{font-size:13px;color:var(--muted);line-height:1.6}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><span class="mk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5BD39A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg></span><span>Văn phòng WASU<small>Đánh giá tháng · Must · Should · Could</small></span></div>
+  <nav class="tabs" aria-label="Điều hướng" id="nav"></nav>
+  <div class="who" id="who"></div>
+</div></header>
+<div class="wrap"><main id="app">
+  <div class="panel"><div class="empty"><strong>Đang tải…</strong></div></div>
+</main></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ====== CẤU HÌNH: dùng chung dự án Firebase với app chấm công ====== */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAlm0Nio8WSBdxYSL6xRCh9SmTmQM2sajk",
+  authDomain: "chamcong-wasu.firebaseapp.com",
+  projectId: "chamcong-wasu",
+  storageBucket: "chamcong-wasu.firebasestorage.app",
+  messagingSenderId: "841862989122",
+  appId: "1:841862989122:web:38ec38d46a535fbe0934db"
+};
+</script>
+<script>
+(function(){
+"use strict";
+/* ---------- cấu hình cố định ---------- */
+const TIERS=[{k:"must",tag:"Must",vn:"Bắt buộc phải làm",n:4,p:"M"},{k:"should",tag:"Should",vn:"Nên làm",n:2,p:"S"},{k:"could",tag:"Could",vn:"Có thể làm nếu còn nguồn lực",n:1,p:"C"}];
+const SLOTS=[];TIERS.forEach(t=>{for(let i=1;i<=t.n;i++)SLOTS.push({id:t.p.toLowerCase()+i,tier:t.k,code:t.p+i})});
+const STATES={
+  none:["Chưa lập kế hoạch","st-none"],plan_draft:["Đang soạn kế hoạch","st-none"],plan_pending:["Chờ duyệt kế hoạch","st-warn"],plan_returned:["Kế hoạch bị trả lại","st-bad"],
+  executing:["Đang thực hiện","st-info"],review_pending:["Chờ duyệt đánh giá","st-warn"],review_returned:["Đánh giá bị trả lại","st-bad"],done:["Hoàn tất","st-good"]};
+const VIEWS=[["cua-toi","Của tôi"],["cho-duyet","Chờ duyệt"],["phong-ban","Phòng ban"],["thiet-lap","Thiết lập"]];
+const DEF_SC={w:{must:70,should:20,could:10},missing:"redistribute",grades:[{k:"A",min:90},{k:"B",min:75},{k:"C",min:60},{k:"D",min:0}]};
+
+const S={db:null,auth:null,authUser:null,me:null,email:"",isAdmin:false,allowed:null,
+  depts:{},members:{},names:{},profile:null,scoring:null,loaded:{depts:false,members:false},
+  period:curMonth(),myPlan:null,myAppr:null,ownLoaded:{p:false,a:false},unsub:[],gunsub:[],
+  form:null,formKey:null,dirty:false,adj:{},
+  team:{},teamLoading:false,teamLoadedFor:null,teamPeriod:curMonth(),detail:null,deptFilter:"",
+  confirm:null,pendingRender:false};
+const app=document.getElementById("app");
+
+/* ---------- tiện ích ---------- */
+function clone(o){return o==null?o:JSON.parse(JSON.stringify(o))}
+function curMonth(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+function prevMonth(p){let[y,m]=p.split("-").map(Number);m--;if(m<1){m=12;y--}return y+"-"+String(m).padStart(2,"0")}
+function periodLabel(p){const[y,m]=p.split("-");return "Tháng "+Number(m)+"/"+y}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function num(v){if(v===""||v==null)return null;const n=Number(String(v).replace(",","."));return isFinite(n)?n:null}
+function now(){return new Date().toISOString()}
+function dt(s){try{return new Date(s).toLocaleString("vi-VN",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}catch(e){return ""}}
+function dd(s){if(!s)return "–";const[y,m,d]=s.split("-");return d+"/"+m}
+let toastT;function toast(t){const el=document.getElementById("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,3600)}
+function nm(uid){return S.names[uid]||(uid===S.me?myName():"Thành viên")}
+function myName(){return (S.profile&&S.profile.name)||(S.authUser&&S.authUser.email)||"Bạn"}
+function byN(x){return (x&&x.byName)||nm(x&&x.by)}
+function pill(st){const[t,c]=STATES[st];return `<span class="pill ${c}">${t}</span>`}
+function tag(slot){return `<span class="tag t-${slot.tier}">${slot.code}</span>`}
+function armed(key){if(S.confirm===key){S.confirm=null;return true}S.confirm=key;setTimeout(()=>{if(S.confirm===key){S.confirm=null;render(true)}},4000);render(true);return false}
+function cl(key,a,b){return S.confirm===key?b:a}
+function r1(x){return Math.round(x*10)/10}
+
+/* ---------- đường dẫn dữ liệu ---------- */
+function planRef(uid,p){return S.db.collection("msc_plans").doc(uid).collection("months").doc(p)}
+function apprRef(uid,p){return S.db.collection("msc_approvals").doc(uid).collection("months").doc(p)}
+
+/* ---------- trạng thái quy trình ---------- */
+function stateOf(p,a){
+  const ap=a&&a.plan,ar=a&&a.review;
+  if(ap&&ap.state==="approved"){
+    if(ar&&ar.state==="approved")return "done";
+    if(p&&p.reviewStatus==="submitted"&&!(ar&&ar.rev===p.reviewRev))return "review_pending";
+    if(ar&&ar.state==="returned")return "review_returned";
+    return "executing";
+  }
+  if(p&&p.planStatus==="submitted"&&!(ap&&ap.rev===p.planRev))return "plan_pending";
+  if(ap&&ap.state==="returned")return "plan_returned";
+  if(p&&(p.items||[]).some(i=>i.title))return "plan_draft";
+  return "none";
+}
+function stepIdx(st){return{none:0,plan_draft:0,plan_returned:0,plan_pending:1,executing:2,review_returned:2,review_pending:3,done:4}[st]}
+function itemsFor(p,a){return(a&&a.plan&&a.plan.state==="approved"&&a.plan.items)||(p&&p.items)||[]}
+function resultsFor(p,a){return(a&&a.review&&a.review.state==="approved"&&a.review.results)||(p&&p.review)||{}}
+function prog(r){if(!r)return null;if(r.done===true)return 100;return num(r.progress)}
+
+/* ---------- tính điểm & xếp loại ---------- */
+function sc(){return S.scoring||DEF_SC}
+function gradeOf(s,cfg){const g=(cfg.grades||DEF_SC.grades).slice().sort((a,b)=>b.min-a.min).find(g=>s>=g.min);return g?g.k:"D"}
+function scoreOf(items,results,adj,cfg){
+  cfg=cfg||sc();let tot=0,den=0;const per={};
+  TIERS.forEach(t=>{const its=items.filter(i=>i.tier===t.k);const w=Number(cfg.w&&cfg.w[t.k])||0;
+    if(!its.length){per[t.k]=null;if(cfg.missing==="zero")den+=w;return}
+    let s=0;its.forEach(i=>{const v=(adj&&adj[i.id]!=null)?adj[i.id]:prog(results[i.id]);s+=Math.max(0,Math.min(100,v||0))});
+    const avg=s/its.length;per[t.k]=avg;tot+=w*avg;den+=w});
+  const score=den?tot/den:null;
+  return{score:score==null?null:r1(score),grade:score==null?null:gradeOf(score,cfg),per}}
+function gradeHtml(g){return g?`<span class="grade g-${esc(g)}">${esc(g)}</span>`:"–"}
+function summarize(items,results,adj){
+  const o={};TIERS.forEach(t=>o[t.k]={done:0,total:0});
+  items.forEach(i=>{const r=results[i.id];const t=o[i.tier];if(!t)return;t.total++;const v=(adj&&adj[i.id]!=null)?adj[i.id]:prog(r);if(v>=100)t.done++});
+  return o}
+function summaryHtml(items,results,adj,final,labelScore){
+  const s=summarize(items,results,adj);const k=final||scoreOf(items,results,adj);
+  const kp=scoreOf(items,results,adj);
+  return `<div class="sum">${TIERS.map(t=>`<div class="c"><div class="label">${t.tag} · TB ${kp.per[t.k]==null?"–":Math.round(kp.per[t.k])+"%"}</div><div class="v">${s[t.k].done}<span class="muted" style="font-size:14px">/${s[t.k].total} xong</span></div></div>`).join("")}
+  <div class="c hl"><div class="label">${labelScore||(final?"% hoàn thành KPI":"% hoàn thành KPI (dự kiến)")}</div><div class="v">${k.score==null?"–":k.score+"%"}${gradeHtml(k.grade)}</div></div></div>`}
+
+/* ---------- vai trò ---------- */
+function myDeptsManaged(){return Object.entries(S.depts).filter(([,d])=>(d.managerIds||[]).includes(S.me)).map(([id])=>id)}
+function isManager(){return S.isAdmin||myDeptsManaged().length>0}
+function managesUid(uid){const m=S.members[uid];return !!(m&&S.depts[m.deptId]&&(S.depts[m.deptId].managerIds||[]).includes(S.me))}
+function scopeUids(){const mine=myDeptsManaged();return Object.entries(S.members).filter(([uid,m])=>S.isAdmin||(uid!==S.me&&mine.includes(m.deptId))).map(([uid])=>uid)}
+function deptName(id){return(S.depts[id]&&S.depts[id].name)||"Chưa có phòng ban"}
+
+/* ---------- điều hướng ---------- */
+function view(){const h=location.hash.slice(1);const ok=allowedViews().map(v=>v[0]);return ok.includes(h)?h:"cua-toi"}
+function allowedViews(){return VIEWS.filter(([k])=>k==="cua-toi"||(k==="thiet-lap"?S.isAdmin:isManager()))}
+window.addEventListener("hashchange",()=>{S.detail=null;render(true);maybeLoadTeam()});
+app.addEventListener("focusout",()=>{if(S.pendingRender)setTimeout(()=>{if(S.pendingRender)render()},0)});
+function pendingCount(){let c=0;scopeUids().forEach(uid=>[S.teamPeriod,prevMonth(S.teamPeriod)].forEach(p=>{const e=S.team[uid+"__"+p];if(e){const st=stateOf(e.p,e.a);if(st==="plan_pending"||st==="review_pending")c++}}));return c}
+function renderNav(v){
+  const nav=document.getElementById("nav"),who=document.getElementById("who");
+  if(!S.authUser||!S.allowed){nav.innerHTML="";who.innerHTML=`<a class="back" href="./">← Chấm công</a>`;return}
+  const pc=pendingCount();
+  nav.innerHTML=allowedViews().map(([k,t])=>`<a href="#${k}"${k===v?' aria-current="page"':""}>${t}${k==="cho-duyet"&&pc?`<span class="badge">${pc}</span>`:""}</a>`).join("");
+  who.innerHTML=`<span>${esc(myName())}${S.isAdmin?" · Quản lý":""}</span><a class="back" href="./">← Chấm công</a><button class="ghost" id="logout">Đăng xuất</button>`;
+  bindLogout();
+}
+function bindLogout(){const b=document.getElementById("logout");if(b)b.onclick=async()=>{await S.auth.signOut();location.replace("./")}}
+function render(force){
+  const ae=document.activeElement;
+  if(!force&&ae&&app.contains(ae)&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA")){S.pendingRender=true;return}
+  S.pendingRender=false;
+  if(!S.authUser){renderNav();return renderLogin()}
+  if(S.allowed===null){renderNav();app.innerHTML=`<div class="panel"><div class="empty"><strong>Đang kiểm tra quyền truy cập…</strong></div></div>`;return}
+  if(!S.allowed){renderNav();return renderDenied()}
+  const v=view();renderNav(v);
+  if(v==="cua-toi")renderMine();
+  else if(v==="cho-duyet")S.detail?renderDetail():renderQueue();
+  else if(v==="phong-ban")S.detail?renderDetail():renderTeam();
+  else renderSetup();
+}
+
+/* ================= ĐĂNG NHẬP ================= */
+function renderLogin(){
+  app.innerHTML=`<div class="login"><div class="panel"><h1>Cần đăng nhập</h1><p class="sub">Đăng nhập ở app Văn phòng WASU bằng tài khoản chấm công, sau đó mở mục Đánh giá.</p><a href="./"><button class="pri">Mở trang đăng nhập</button></a></div></div>`;
+  setTimeout(()=>{if(!S.authUser)location.replace("./")},1500);
+}
+function renderDenied(){
+  app.innerHTML=`<div class="login"><div class="panel"><h1>Tài khoản chưa dùng được</h1>
+  <p class="sub">Tài khoản <strong>${esc(S.email)}</strong> đang bị khóa hoặc chưa được kích hoạt trong Văn phòng WASU. Nhờ quản lý mở khóa ở mục Nhân viên của app chấm công.</p>
+  <div class="row center" style="justify-content:center"><button id="retry" class="pri">Thử lại</button><a href="./"><button>← Chấm công</button></a></div></div></div>`;
+  document.getElementById("retry").onclick=()=>checkAccess();
+}
+
+/* ================= CỦA TÔI ================= */
+function buildForm(){
+  const p=S.myPlan,a=S.myAppr,st=stateOf(p,a);
+  const src=(p&&p.items)||[];
+  const items=SLOTS.map(s=>{const f=src.find(i=>i.id===s.id)||{};return{id:s.id,tier:s.tier,title:f.title||"",outcome:f.outcome||"",deadline:f.deadline||""}});
+  S.form={items,review:clone((p&&p.review)||{}),selfComment:(p&&p.selfComment)||""};S.formKey=S.period+"|"+st;S.dirty=false;
+}
+function renderMine(){
+  if(!S.loaded.members||!S.loaded.depts){app.innerHTML=`<div class="panel"><div class="empty"><strong>Đang tải hồ sơ của bạn…</strong></div></div>`;return}
+  const m=S.members[S.me];
+  if(!m)return renderJoin();
+  if(!S.ownLoaded.p||!S.ownLoaded.a){app.innerHTML=`${mineHead(m,null)}<div class="panel"><div class="empty"><strong>Đang tải kế hoạch ${esc(periodLabel(S.period).toLowerCase())}…</strong></div></div>`;bindMineHead();return}
+  const p=S.myPlan,a=S.myAppr,st=stateOf(p,a);
+  if(!S.form||(!S.dirty&&S.formKey!==S.period+"|"+st))buildForm();
+  const mgrs=(S.depts[m.deptId]&&S.depts[m.deptId].managerIds||[]).filter(u=>u!==S.me);
+  let body="";const notes=[];const prev=S.prevCheck;
+  if(prev&&prev.period!==S.period&&(prev.st==="executing"||prev.st==="review_returned"))notes.push(`<div class="note warn row between center"><span><strong>${esc(periodLabel(prev.period))}</strong> chưa gửi tự đánh giá.</span><button id="go-prev">Mở ${esc(periodLabel(prev.period).toLowerCase())}</button></div>`);
+  if(!mgrs.length)notes.push(`<div class="note warn">Phòng ${esc(deptName(m.deptId))} chưa có quản lý duyệt${S.isAdmin?"":" (ngoài bạn)"}. Quản trị cần chỉ định người duyệt ở mục Thiết lập.</div>`);
+  if(st==="plan_returned"&&a.plan)notes.push(`<div class="note bad"><strong>Quản lý đã trả lại kế hoạch</strong>${a.plan.comment?": "+esc(a.plan.comment):""}<div class="small">${esc(byN(a.plan))} · ${esc(dt(a.plan.at))}. Sửa lại rồi gửi duyệt lần nữa.</div></div>`);
+  if(st==="review_returned"&&a.review)notes.push(`<div class="note bad"><strong>Quản lý đã trả lại phần tự đánh giá</strong>${a.review.comment?": "+esc(a.review.comment):""}<div class="small">${esc(byN(a.review))} · ${esc(dt(a.review.at))}. Điều chỉnh rồi gửi lại.</div></div>`);
+  if(st==="plan_pending")notes.push(`<div class="note">Kế hoạch đã gửi lúc ${esc(dt(p.planSubmittedAt))}, đang chờ ${mgrs.length?esc(mgrs.map(nm).join(", ")):"quản lý"} duyệt. Kế hoạch đã khóa; nếu quản lý trả lại, bạn sẽ sửa và gửi lại được.</div>`);
+  if(st==="review_pending")notes.push(`<div class="note">Đã gửi tự đánh giá lúc ${esc(dt(p.reviewSubmittedAt))}, đang chờ quản lý duyệt. Phiếu đã khóa; nếu quản lý trả lại, bạn sẽ sửa và gửi lại được.</div>`);
+  if(st==="executing"&&a.plan)notes.push(`<div class="note good"><strong>Kế hoạch đã được duyệt</strong> bởi ${esc(byN(a.plan))} · ${esc(dt(a.plan.at))}${a.plan.comment?". Ghi chú: "+esc(a.plan.comment):""}. Nội dung kế hoạch đã khóa. Cuối tháng, đánh dấu kết quả từng hạng mục bên dưới rồi gửi duyệt.</div>`);
+  if(st==="done")notes.push(`<div class="note good"><strong>Đã hoàn tất tháng này.</strong> Quản lý ${esc(byN(a.review))} duyệt lúc ${esc(dt(a.review.at))}.${a.review.comment?" Nhận xét: "+esc(a.review.comment):""}</div>`);
+
+  const planEditable=["none","plan_draft","plan_returned"].includes(st);
+  const reviewEditable=["executing","review_returned"].includes(st);
+  if(planEditable)body=planForm();
+  else if(st==="plan_pending")body=`<div class="panel"><div class="row between center"><h2>Kế hoạch đã gửi</h2><span class="small muted">Đã khóa, chỉ sửa được khi quản lý trả lại</span></div>${itemsTable(p.items||[],null)}</div>`;
+  else if(reviewEditable)body=reviewForm(a.plan.items);
+  else if(st==="review_pending"||st==="done"){const its=itemsFor(p,a),rs=resultsFor(p,a);const adj=st==="done"?a.review.mgrProgress:null;const fin=st==="done"&&a.review.score!=null?{score:a.review.score,grade:a.review.grade}:null;
+    body=`<div class="panel"><div class="row between center"><h2>Kết quả cuối tháng</h2>${st==="review_pending"?`<span class="small muted">Đã khóa, chỉ sửa được khi quản lý trả lại</span>`:""}</div>${summaryHtml(its,rs,adj,fin)}${itemsTable(its,rs,adj)}
+    ${(st==="done"?a.review.selfComment:p.selfComment)?`<div><div class="label">Tự nhận xét</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(st==="done"?a.review.selfComment:p.selfComment)}</p></div>`:""}</div>`}
+  else body=`<div class="panel">${itemsTable(itemsFor(p,a),null)}</div>`;
+
+  app.innerHTML=`${mineHead(m,st)}${stepper(st)}${notes.join("")}${body}`;
+  bindMineHead();
+  const gp=document.getElementById("go-prev");if(gp)gp.onclick=()=>changePeriod(prev.period);
+  if(planEditable)bindPlanForm();
+  if(reviewEditable)bindReviewForm(a.plan.items);
+}
+function mineHead(m,st){
+  return `<div class="row between"><div><h1>Kế hoạch ${esc(periodLabel(S.period).toLowerCase())}</h1><p class="sub">${esc(nm(S.me))}${m.title?" · "+esc(m.title):""} · ${esc(deptName(m.deptId))}${st?" &nbsp;"+pill(st):""}</p></div>
+  <label class="f">Tháng<input type="month" id="my-period" value="${S.period}"></label></div>`}
+function bindMineHead(){const el=document.getElementById("my-period");if(el)el.onchange=e=>{if(e.target.value)changePeriod(e.target.value)}}
+let leaveArmed=0;
+function changePeriod(p){
+  if(S.dirty){const t=Date.now();if(t-leaveArmed>4000){leaveArmed=t;toast("Bạn có thay đổi chưa lưu. Chọn lại tháng lần nữa để bỏ thay đổi.");render(true);return}}
+  S.dirty=false;S.period=p;S.form=null;subOwn();render(true)}
+function stepper(st){
+  const i=stepIdx(st),names=["Lập kế hoạch","Quản lý duyệt kế hoạch","Tự đánh giá cuối tháng","Quản lý duyệt & chốt % KPI"];
+  const ret=st==="plan_returned"?0:st==="review_returned"?2:-1;
+  return `<div class="steps">${names.map((n,k)=>`<div class="step ${k===ret?"ret":k<i?"done":k===i?"cur":""}"><span class="n">BƯỚC ${k+1}${k<i&&k!==ret?" · XONG":k===ret?" · CẦN SỬA":""}</span><span class="t">${n}</span></div>`).join("")}</div>`}
+function planForm(){
+  const f=S.form;
+  return `<div class="panel"><div class="row between center"><h2>Đầu việc trong tháng</h2><span class="small muted">Điền đủ 4 Must là gửi được; Should và Could không bắt buộc</span></div>
+  ${TIERS.map(t=>`<div class="tier"><div class="tier-h"><span class="tag t-${t.k}">${t.tag}</span><h3>${t.vn}</h3><span class="muted">${t.k==="must"?"bắt buộc đủ "+t.n+" đầu việc":"tối đa "+t.n+" đầu việc, không bắt buộc"} · trọng số ${Number(sc().w[t.k])||0}%</span></div>
+    ${SLOTS.filter(s=>s.tier===t.k).map(s=>{const it=f.items.find(i=>i.id===s.id);return `<div class="slot">${tag(s)}
+      <input id="pt-${s.id}" data-i="${s.id}" data-f="title" maxlength="160" value="${esc(it.title)}" placeholder="Công việc cần làm" aria-label="${s.code}: công việc">
+      <input id="po-${s.id}" data-i="${s.id}" data-f="outcome" maxlength="240" value="${esc(it.outcome)}" placeholder="Kết quả cần đạt / chỉ số đo" aria-label="${s.code}: kết quả cần đạt">
+      <input id="pd-${s.id}" data-i="${s.id}" data-f="deadline" type="date" value="${esc(it.deadline)}" aria-label="${s.code}: hạn hoàn thành"></div>`}).join("")}</div>`).join(`<div class="hr"></div>`)}
+  <div class="row between center"><span class="small muted" id="pf-msg"></span><div class="row"><button id="pf-save">Lưu nháp</button><button class="pri" id="pf-submit">${cl("sp","Gửi quản lý duyệt","Gửi xong sẽ khóa, bấm lần nữa để gửi")}</button></div></div></div>`}
+function planMissing(){return S.form.items.filter(i=>i.tier==="must"&&!i.title.trim()).length}
+function bindPlanForm(){
+  const msg=()=>{const n=planMissing(),el=document.getElementById("pf-msg");if(el)el.textContent=n?`Còn ${n} đầu việc Must chưa điền.`:`Đã đủ 4 Must, tổng cộng ${S.form.items.filter(i=>i.title.trim()).length} đầu việc. Có thể gửi duyệt.`};msg();
+  app.querySelectorAll("[data-i]").forEach(el=>{el.oninput=()=>{const it=S.form.items.find(i=>i.id===el.dataset.i);it[el.dataset.f]=el.value;S.dirty=true;msg()}});
+  document.getElementById("pf-save").onclick=e=>savePlan(false,e.target);
+  document.getElementById("pf-submit").onclick=e=>{if(planMissing())return toast("Cần điền đủ 4 đầu việc Must trước khi gửi.");if(!armed("sp"))return;savePlan(true,e.target)};
+}
+function reviewForm(items){
+  const f=S.form;
+  return `<div class="panel"><div class="row between center"><h2>Tự đánh giá cuối tháng</h2><span class="small muted">Chọn kết quả cho tất cả hạng mục rồi gửi duyệt</span></div>
+  <div id="rv-sum">${summaryHtml(items,f.review)}</div>
+  ${TIERS.filter(t=>items.some(i=>i.tier===t.k)).map(t=>`<div class="tier"><div class="tier-h"><span class="tag t-${t.k}">${t.tag}</span><h3>${t.vn}</h3></div>
+    ${items.filter(i=>i.tier===t.k).map(it=>{const s=SLOTS.find(x=>x.id===it.id)||{code:"",tier:it.tier};const r=f.review[it.id]||{};return `<div class="slot rv">${tag(s)}
+      <div><div class="ttl">${esc(it.title)}</div><div class="out">${esc(it.outcome||"")}${it.deadline?" · Hạn "+dd(it.deadline):""}</div></div>
+      <select id="rd-${it.id}" data-r="${it.id}" data-f="done" aria-label="${s.code}: kết quả"><option value="">– Chọn kết quả –</option><option value="1"${r.done===true?" selected":""}>Hoàn thành</option><option value="0"${r.done===false?" selected":""}>Chưa hoàn thành</option></select>
+      <input id="rp-${it.id}" data-r="${it.id}" data-f="progress" type="number" min="0" max="100" step="5" inputmode="numeric" value="${r.done===true?100:esc(r.progress==null?"":r.progress)}" ${r.done===true?"disabled":""} placeholder="%" aria-label="${s.code}: tiến độ phần trăm">
+      <input id="rn-${it.id}" data-r="${it.id}" data-f="note" maxlength="300" value="${esc(r.note||"")}" placeholder="Ghi chú / link minh chứng" aria-label="${s.code}: ghi chú"></div>`}).join("")}</div>`).join(`<div class="hr"></div>`)}
+  <label class="f">Tự nhận xét chung<textarea id="rv-comment" maxlength="2000" placeholder="Điểm làm tốt, khó khăn, đề xuất cho tháng sau…">${esc(f.selfComment)}</textarea></label>
+  <div class="row between center"><span class="small muted" id="rv-msg"></span><div class="row"><button id="rv-save">Lưu nháp</button><button class="pri" id="rv-submit">${cl("sr","Gửi quản lý duyệt","Gửi xong sẽ khóa, bấm lần nữa để gửi")}</button></div></div></div>`}
+function reviewMissing(items){return items.filter(i=>{const r=S.form.review[i.id];return!r||(r.done!==true&&r.done!==false)||(r.done===false&&num(r.progress)==null)}).length}
+function bindReviewForm(items){
+  const upd=()=>{const el=document.getElementById("rv-sum");if(el)el.innerHTML=summaryHtml(items,S.form.review);const n=reviewMissing(items),m=document.getElementById("rv-msg");if(m)m.textContent=n?`Còn ${n} hạng mục chưa chọn kết quả hoặc chưa nhập tiến độ.`:`Đã đánh giá đủ ${items.length} hạng mục.`};upd();
+  app.querySelectorAll("[data-r]").forEach(el=>{const h=()=>{const id=el.dataset.r,r=S.form.review[id]||(S.form.review[id]={});
+    if(el.dataset.f==="done"){r.done=el.value===""?null:el.value==="1";const pi=document.getElementById("rp-"+id);if(r.done===true){r.progress=100;pi.value=100;pi.disabled=true}else{pi.disabled=false;if(r.progress===100){r.progress=null;pi.value=""}}}
+    else if(el.dataset.f==="progress"){let v=num(el.value);if(v!=null){v=Math.max(0,Math.min(100,v));if(r.done===false&&v>=100)v=99}r.progress=v}
+    else r.note=el.value;
+    S.dirty=true;upd()};el.oninput=h;el.onchange=h});
+  document.getElementById("rv-comment").oninput=e=>{S.form.selfComment=e.target.value;S.dirty=true};
+  document.getElementById("rv-save").onclick=e=>saveReview(false,e.target);
+  document.getElementById("rv-submit").onclick=e=>{if(reviewMissing(items))return toast("Cần chọn kết quả cho tất cả hạng mục; hạng mục chưa hoàn thành phải có tiến độ %.");if(!armed("sr"))return;saveReview(true,e.target)};
+}
+function sortItems(items){const order=SLOTS.map(s=>s.id);return items.slice().sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))}
+function itemsTable(items,results,adj){
+  if(!items.length)return `<div class="empty"><strong>Chưa có đầu việc</strong></div>`;
+  const showAdj=adj&&Object.keys(adj).length;
+  return `<div class="tbl-wrap"><table><thead><tr><th>Mã</th><th>Công việc</th><th>Kết quả cần đạt</th><th>Hạn</th>${results?`<th>Tự đánh giá</th><th class='num'>Tiến độ</th>${showAdj?"<th class='num'>QL xác nhận</th>":""}<th>Ghi chú</th>`:""}</tr></thead><tbody>
+  ${sortItems(items).map(it=>{const s=SLOTS.find(x=>x.id===it.id)||{code:"?",tier:it.tier};const r=results&&results[it.id];const pg=prog(r);const av=showAdj?adj[it.id]:null;
+    return `<tr><td>${tag(s)}</td><td><strong>${esc(it.title)}</strong></td><td class="muted">${esc(it.outcome||"–")}</td><td class="nw">${dd(it.deadline)}</td>
+    ${results?`<td class="nw">${r&&r.done===true?'<span class="pill st-good">Hoàn thành</span>':r&&r.done===false?'<span class="pill st-bad">Chưa hoàn thành</span>':'<span class="pill st-none">Chưa chọn</span>'}</td>
+      <td class="num nw">${pg==null?"–":pg+"%"}<span class="bar"><i style="width:${pg||0}%"></i></span></td>${showAdj?`<td class="num nw"><strong>${av==null?"–":av+"%"}</strong></td>`:""}<td class="muted">${linkify(r&&r.note)}</td>`:""}</tr>`}).join("")}</tbody></table></div>`}
+function linkify(t){if(!t)return "–";const e=esc(t);return e.replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.length>40?u.slice(0,40)+"…":u}</a>`)}
+function cleanItems(items){return items.filter(i=>String(i.title||"").trim()).map(i=>({id:i.id,tier:i.tier,title:String(i.title||"").trim().slice(0,160),outcome:String(i.outcome||"").trim().slice(0,240),deadline:i.deadline||""}))}
+function cleanReview(rv){const o={};Object.entries(rv||{}).forEach(([k,r])=>{if(!r)return;o[k]={done:r.done===true?true:r.done===false?false:null,progress:r.done===true?100:(num(r.progress)==null?null:Math.max(0,Math.min(99,num(r.progress)))),note:String(r.note||"").slice(0,300)}});return o}
+async function savePlan(submit,btn){
+  btn.disabled=true;
+  try{const p=clone(S.myPlan)||{};p.uid=S.me;p.period=S.period;p.deptId=S.members[S.me].deptId;p.items=cleanItems(S.form.items);p.updatedAt=now();
+    if(submit){p.planStatus="submitted";p.planRev=(p.planRev||0)+1;p.planSubmittedAt=now()}else p.planStatus="draft";
+    await planRef(S.me,S.period).set(p);S.dirty=false;S.form=null;toast(submit?"Đã gửi kế hoạch cho quản lý duyệt":"Đã lưu nháp")}
+  catch(e){writeErr(e)}finally{btn.disabled=false}}
+async function saveReview(submit,btn){
+  btn.disabled=true;
+  try{const p=clone(S.myPlan)||{};p.review=cleanReview(S.form.review);p.selfComment=S.form.selfComment.slice(0,2000);p.updatedAt=now();
+    if(submit){p.reviewStatus="submitted";p.reviewRev=(p.reviewRev||0)+1;p.reviewSubmittedAt=now()}else p.reviewStatus="draft";
+    await planRef(S.me,S.period).set(p);S.dirty=false;S.form=null;toast(submit?"Đã gửi tự đánh giá cho quản lý duyệt":"Đã lưu nháp")}
+  catch(e){writeErr(e)}finally{btn.disabled=false}}
+function renderJoin(){
+  const ds=Object.entries(S.depts).sort((a,b)=>a[1].name.localeCompare(b[1].name,"vi"));
+  app.innerHTML=`<div><h1>Chào ${esc(myName())}</h1><p class="sub">Chọn phòng ban của bạn để bắt đầu lập kế hoạch tháng.</p></div>
+  ${ds.length?`<form class="panel" id="join"><h2>Tham gia phòng ban</h2>
+    <div class="row"><label class="f grow">Phòng ban<select id="j-dept" required>${ds.map(([id,d])=>`<option value="${esc(id)}">${esc(d.name)}</option>`).join("")}</select></label>
+    <label class="f grow">Chức danh<input id="j-title" maxlength="60" placeholder="VD: Content Creator"></label><button class="pri" type="submit">Tham gia</button></div>
+    <p class="small muted" style="margin:0">Sau khi tham gia, chỉ quản trị mới đổi được phòng ban của bạn.</p></form>`
+  :`<div class="panel"><div class="empty"><strong>Chưa có phòng ban nào</strong><span>${S.isAdmin?"Tạo phòng ban ở mục Thiết lập trước, sau đó quay lại đây để tham gia.":"Quản trị cần tạo phòng ban trước. Hãy quay lại sau."}</span>${S.isAdmin?`<button class="pri" id="go-setup">Mở Thiết lập</button>`:""}</div></div>`}`;
+  const gs=document.getElementById("go-setup");if(gs)gs.onclick=()=>location.hash="thiet-lap";
+  const f=document.getElementById("join");if(f)f.onsubmit=async e=>{e.preventDefault();try{await S.db.doc("msc_members/"+S.me).set({deptId:document.getElementById("j-dept").value,title:document.getElementById("j-title").value.trim().slice(0,60),name:myName().slice(0,80),email:S.email,joinedAt:now()});toast("Đã tham gia phòng ban")}catch(err){writeErr(err)}};
+}
+
+/* ================= QUẢN LÝ ================= */
+async function loadTeam(force){
+  if(!S.db||!S.allowed||!isManager()||S.teamLoading)return;
+  const key=S.teamPeriod+"|"+scopeUids().join(",");if(!force&&S.teamLoadedFor===key)return;
+  S.teamLoading=true;render();
+  const jobs=[];scopeUids().forEach(uid=>[S.teamPeriod,prevMonth(S.teamPeriod)].forEach(p=>jobs.push([uid,p])));
+  const out={};let i=0;
+  async function worker(){while(i<jobs.length){const[uid,p]=jobs[i++];try{const[ps,as]=await Promise.all([planRef(uid,p).get(),apprRef(uid,p).get()]);out[uid+"__"+p]={p:ps.exists?ps.data():null,a:as.exists?as.data():null}}catch(e){}}}
+  await Promise.all(Array.from({length:6},worker));
+  S.team=Object.assign(S.team,out);S.teamLoadedFor=key;S.teamLoading=false;render();
+}
+function maybeLoadTeam(){if(isManager())loadTeam(false)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.allowed&&isManager())loadTeam(true)});
+async function refreshEntry(uid,p){try{const[ps,as]=await Promise.all([planRef(uid,p).get(),apprRef(uid,p).get()]);S.team[uid+"__"+p]={p:ps.exists?ps.data():null,a:as.exists?as.data():null}}catch(e){}render(true)}
+function teamHead(title,sub){return `<div class="row between"><div><h1>${title}</h1><p class="sub">${sub}</p></div>
+  <div class="row"><label class="f">Tháng<input type="month" id="tm-period" value="${S.teamPeriod}"></label><button id="tm-refresh" ${S.teamLoading?"disabled":""}>${S.teamLoading?"Đang tải…":"Làm mới"}</button></div></div>`}
+function bindTeamHead(){document.getElementById("tm-period").onchange=e=>{if(e.target.value){S.teamPeriod=e.target.value;loadTeam(true)}};document.getElementById("tm-refresh").onclick=()=>loadTeam(true)}
+function renderQueue(){
+  const rows=[];
+  scopeUids().forEach(uid=>[S.teamPeriod,prevMonth(S.teamPeriod)].forEach(p=>{const e=S.team[uid+"__"+p];if(!e)return;const st=stateOf(e.p,e.a);
+    if(st==="plan_pending"||st==="review_pending")rows.push({uid,p,st,at:st==="plan_pending"?e.p.planSubmittedAt:e.p.reviewSubmittedAt})}));
+  rows.sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  app.innerHTML=`${teamHead("Chờ duyệt",`Yêu cầu của ${esc(periodLabel(S.teamPeriod).toLowerCase())} và ${esc(periodLabel(prevMonth(S.teamPeriod)).toLowerCase())}`)}
+  ${rows.length?`<div class="tbl-wrap"><table><thead><tr><th>Nhân sự</th><th>Phòng ban</th><th>Tháng</th><th>Loại yêu cầu</th><th>Gửi lúc</th><th></th></tr></thead><tbody>
+    ${rows.map(r=>`<tr class="click" data-u="${esc(r.uid)}" data-p="${r.p}" tabindex="0"><td><strong>${esc(nm(r.uid))}</strong><div class="small muted">${esc((S.members[r.uid]||{}).title||"")}</div></td><td>${esc(deptName((S.members[r.uid]||{}).deptId))}</td><td class="nw">${esc(periodLabel(r.p))}</td>
+      <td>${r.st==="plan_pending"?'<span class="pill st-warn">Duyệt kế hoạch</span>':'<span class="pill st-info">Duyệt & chốt % KPI</span>'}</td><td class="nw muted">${esc(dt(r.at))}</td><td><button class="ghost">Xem &amp; duyệt</button></td></tr>`).join("")}</tbody></table></div>`
+  :`<div class="panel"><div class="empty"><strong>${S.teamLoading?"Đang tải yêu cầu…":"Không có yêu cầu nào chờ duyệt"}</strong><span>Khi nhân viên gửi kế hoạch hoặc tự đánh giá, yêu cầu sẽ hiện ở đây và trên nút Chờ duyệt.</span></div></div>`}`;
+  bindTeamHead();bindRows();
+}
+function bindRows(){app.querySelectorAll("tr.click").forEach(tr=>{const go=()=>{S.detail={uid:tr.dataset.u,period:tr.dataset.p};S.adj={};render(true);refreshEntry(tr.dataset.u,tr.dataset.p)};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}})}
+function teamRowScore(e,st){
+  const its=itemsFor(e.p,e.a);
+  if(st==="done"){const a=e.a.review;if(a.score!=null)return{score:a.score,grade:a.grade,final:true,s:summarize(its,a.results||{},a.mgrProgress)};const k=scoreOf(its,a.results||{},a.mgrProgress);return Object.assign(k,{final:true,s:summarize(its,a.results||{},a.mgrProgress)})}
+  if(st==="review_pending"){const rs=e.p.review||{};const k=scoreOf(its,rs);return Object.assign(k,{final:false,s:summarize(its,rs)})}
+  return null}
+function renderTeam(){
+  const mine=myDeptsManaged();const deptIds=S.isAdmin?Object.keys(S.depts):mine;
+  const uids=scopeUids().filter(u=>!S.deptFilter||(S.members[u]||{}).deptId===S.deptFilter).sort((a,b)=>nm(a).localeCompare(nm(b),"vi"));
+  const cnt={},gc={};let tot=0,sumS=0,nS=0;
+  const rows=uids.map(uid=>{const e=S.team[uid+"__"+S.teamPeriod]||{};const st=stateOf(e.p,e.a);cnt[st]=(cnt[st]||0)+1;tot++;const k=teamRowScore(e,st);if(k&&k.final&&k.score!=null){sumS+=k.score;nS++;gc[k.grade]=(gc[k.grade]||0)+1}return{uid,st,k}});
+  app.innerHTML=`${teamHead("Phòng ban",`Tiến trình ${esc(periodLabel(S.teamPeriod).toLowerCase())} của ${tot} nhân sự`)}
+  ${deptIds.length>1?`<div class="row"><label class="f">Phòng ban<select id="tm-dept" style="width:auto"><option value="">Tất cả</option>${deptIds.map(id=>`<option value="${esc(id)}"${id===S.deptFilter?" selected":""}>${esc(deptName(id))}</option>`).join("")}</select></label></div>`:""}
+  ${tot?`<div class="sum"><div class="c hl"><div class="label">% KPI TB đã chốt</div><div class="v">${nS?r1(sumS/nS)+"%":"–"}</div></div>${(sc().grades||DEF_SC.grades).map(g=>`<div class="c"><div class="label">Xếp loại ${esc(g.k)}</div><div class="v">${gc[g.k]||0}</div></div>`).join("")}</div>
+  <div class="chips">${Object.keys(STATES).filter(k=>cnt[k]).map(k=>`<span class="pill ${STATES[k][1]}">${STATES[k][0]}: ${cnt[k]}</span>`).join("")}</div>
+  <div class="tbl-wrap"><table><thead><tr><th>Nhân sự</th><th>Phòng ban</th><th>Trạng thái</th><th class="num">Must</th><th class="num">Should</th><th class="num">Could</th><th class="num">% KPI</th><th>Xếp loại</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr class="click" data-u="${esc(r.uid)}" data-p="${S.teamPeriod}" tabindex="0"><td><strong>${esc(nm(r.uid))}</strong><div class="small muted">${esc((S.members[r.uid]||{}).title||"")}</div></td><td>${esc(deptName((S.members[r.uid]||{}).deptId))}</td><td>${pill(r.st)}</td>
+    ${TIERS.map(t=>`<td class="num">${r.k?r.k.s[t.k].done+"/"+r.k.s[t.k].total:"–"}</td>`).join("")}
+    <td class="num">${r.k&&r.k.score!=null?(r.k.final?`<strong>${r.k.score}%</strong>`:`<span class="muted" title="Dự kiến theo tự đánh giá">${r.k.score}%*</span>`):"–"}</td><td>${r.k&&r.k.final?gradeHtml(r.k.grade):"–"}</td></tr>`).join("")}</tbody></table></div>
+  <p class="small muted" style="margin:0">% in đậm là kết quả đã chốt. Dấu * là % dự kiến theo tự đánh giá, chưa được quản lý duyệt.</p>`
+  :`<div class="panel"><div class="empty"><strong>${S.teamLoading?"Đang tải…":"Chưa có nhân sự trong phòng ban bạn quản lý"}</strong><span>Nhân viên mở mục Đánh giá trong app và chọn phòng ban để tham gia.</span></div></div>`}`;
+  bindTeamHead();bindRows();const df=document.getElementById("tm-dept");if(df)df.onchange=e=>{S.deptFilter=e.target.value;render(true)};
+}
+function adjEditor(items,rs){
+  return `<div class="tbl-wrap"><table><thead><tr><th>Mã</th><th>Công việc</th><th class="num">Tự đánh giá</th><th class="num">% quản lý xác nhận</th></tr></thead><tbody>
+  ${sortItems(items).map(it=>{const s=SLOTS.find(x=>x.id===it.id)||{code:"?",tier:it.tier};const pg=prog(rs[it.id]);const v=S.adj[it.id]!=null?S.adj[it.id]:pg;
+    return `<tr><td>${tag(s)}</td><td><strong>${esc(it.title)}</strong></td><td class="num">${pg==null?"–":pg+"%"}</td><td class="num"><input class="sm" type="number" min="0" max="100" step="5" inputmode="numeric" data-adj="${it.id}" value="${v==null?"":v}" aria-label="${s.code}: phần trăm quản lý xác nhận"></td></tr>`}).join("")}</tbody></table></div>`}
+function renderDetail(){
+  const{uid,period}=S.detail,e=S.team[uid+"__"+period]||{},p=e.p,a=e.a,st=stateOf(p,a),m=S.members[uid]||{};
+  const canAct=S.isAdmin||(uid!==S.me&&managesUid(uid));
+  let content="",actions="";const its=itemsFor(p,a);
+  if(st==="plan_pending"){content=`<h2>Kế hoạch chờ duyệt</h2><p class="small muted" style="margin:0">Gửi lúc ${esc(dt(p.planSubmittedAt))}. Sau khi duyệt, nhân viên không sửa được nội dung kế hoạch.</p>${itemsTable(p.items||[],null)}`;actions="plan"}
+  else if(st==="review_pending"){const rs=p.review||{};content=`<h2>Tự đánh giá chờ duyệt</h2><p class="small muted" style="margin:0">Gửi lúc ${esc(dt(p.reviewSubmittedAt))}.</p><div id="d-sum">${summaryHtml(its,rs,canAct?S.adj:null,null,canAct?"% KPI sẽ chốt":"% KPI dự kiến")}</div>${itemsTable(its,rs)}${p.selfComment?`<div><div class="label">Tự nhận xét</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(p.selfComment)}</p></div>`:""}`;actions="review"}
+  else{const rv=st==="done"?a.review:null;const rs=rv?rv.results||{}:null;const fin=rv&&rv.score!=null?{score:rv.score,grade:rv.grade}:null;
+    content=`<h2>${st==="done"?"Kết quả đã duyệt":"Kế hoạch"}</h2>${rs?summaryHtml(its,rs,rv.mgrProgress,fin):""}${its.length?itemsTable(its,rs,rv&&rv.mgrProgress):`<div class="empty"><strong>Nhân sự chưa gửi kế hoạch tháng này</strong></div>`}
+    ${a&&a.plan&&a.plan.state==="approved"?`<p class="small muted" style="margin:0">Kế hoạch duyệt bởi ${esc(byN(a.plan))} · ${esc(dt(a.plan.at))}${rv?` · Đánh giá duyệt bởi ${esc(byN(rv))} · ${esc(dt(rv.at))}`:""}</p>`:""}
+    ${rv&&rv.comment?`<div><div class="label">Nhận xét của quản lý</div><p style="margin:4px 0 0;white-space:pre-wrap">${esc(rv.comment)}</p></div>`:""}`}
+  const reopen=canAct&&(st==="executing"||st==="done");
+  app.innerHTML=`<div><button class="ghost" id="back">← Quay lại</button></div>
+  <div class="row between"><div><h1>${esc(nm(uid))}</h1><p class="sub">${esc(m.title||"")}${m.title?" · ":""}${esc(deptName(m.deptId))} · ${esc(periodLabel(period))} &nbsp;${pill(st)}</p></div></div>
+  ${stepper(st)}
+  <div class="panel">${content}</div>
+  ${actions&&canAct?`<div class="panel"><h2>Quyết định của bạn</h2>
+    ${actions==="review"?`<p class="small muted" style="margin:0">Mặc định lấy % nhân viên tự đánh giá. Sửa % nếu bạn đánh giá khác; % KPI và xếp loại cập nhật ngay.</p>${adjEditor(its,p.review||{})}
+    <p class="formula" style="margin:0">Cách tính: % mỗi nhóm = trung bình % các hạng mục trong nhóm; % hoàn thành KPI = Must × ${sc().w.must}% + Should × ${sc().w.should}% + Could × ${sc().w.could}%${sc().missing==="zero"?" (nhóm không có hạng mục tính 0%)":" (nhóm không có hạng mục thì chia lại trọng số cho các nhóm còn lại)"}. Xếp loại: ${(sc().grades||[]).filter(g=>g.min>0).map(g=>esc(g.k)+" ≥ "+g.min+"%").join(", ")}, còn lại D.</p>`:""}
+    <label class="f">${actions==="review"?"Nhận xét cho nhân viên":"Ghi chú"} (bắt buộc khi trả lại)<textarea id="d-comment" maxlength="2000"></textarea></label>
+    <div class="row"><button class="ok" id="d-ok">${actions==="plan"?"Duyệt kế hoạch":"Duyệt & chốt % KPI"}</button><button class="danger" id="d-no">Trả lại để sửa</button></div></div>`:""}
+  ${actions&&!canAct?`<div class="note">${uid===S.me?"Bạn không tự duyệt yêu cầu của chính mình.":"Bạn không phải người duyệt của phòng ban này."}</div>`:""}
+  ${reopen?`<div class="row"><button class="danger" id="d-reopen">${cl("ro",st==="done"?"Mở lại phần tự đánh giá":"Mở lại kế hoạch để nhân viên sửa","Bấm lần nữa để mở lại")}</button></div>`:""}`;
+  document.getElementById("back").onclick=()=>{S.detail=null;render(true)};
+  if(actions==="review"&&canAct){app.querySelectorAll("[data-adj]").forEach(el=>el.oninput=()=>{let v=num(el.value);if(v!=null)v=Math.max(0,Math.min(100,v));if(v==null)delete S.adj[el.dataset.adj];else S.adj[el.dataset.adj]=v;const d=document.getElementById("d-sum");if(d)d.innerHTML=summaryHtml(its,p.review||{},S.adj,null,"% KPI sẽ chốt")})}
+  const ok=document.getElementById("d-ok"),no=document.getElementById("d-no");
+  if(ok)ok.onclick=()=>decide(uid,period,actions,true,document.getElementById("d-comment").value.trim(),ok);
+  if(no)no.onclick=()=>{const c=document.getElementById("d-comment").value.trim();if(!c){toast("Nhập lý do trả lại để nhân viên biết cần sửa gì.");document.getElementById("d-comment").focus();return}decide(uid,period,actions,false,c,no)};
+  const ro=document.getElementById("d-reopen");if(ro)ro.onclick=()=>{if(armed("ro"))reopenPhase(uid,period,st==="done"?"review":"plan")};
+}
+async function decide(uid,period,phase,ok,comment,btn){
+  btn.disabled=true;
+  try{const[ps,as]=await Promise.all([planRef(uid,period).get(),apprRef(uid,period).get()]);
+    const p=ps.exists?ps.data():null,a=as.exists?clone(as.data()):{};const st=stateOf(p,a);
+    if(st!==(phase==="plan"?"plan_pending":"review_pending")){toast("Yêu cầu đã thay đổi (có thể nhân viên vừa rút lại). Đã tải bản mới nhất.");await refreshEntry(uid,period);return}
+    a.uid=uid;a.period=period;
+    if(phase==="plan"){a.plan={state:ok?"approved":"returned",rev:p.planRev,items:ok?cleanItems(p.items||[]):null,by:S.me,byName:myName(),at:now(),comment:comment.slice(0,2000)};delete a.review}
+    else{const results=cleanReview(p.review);const its=a.plan.items||[];const adj={};
+      its.forEach(i=>{const v=S.adj[i.id]!=null?S.adj[i.id]:prog(results[i.id]);adj[i.id]=v==null?0:v});
+      const cfg=clone(sc());const k=scoreOf(its,results,adj,cfg);
+      a.review={state:ok?"approved":"returned",rev:p.reviewRev,results:ok?results:null,mgrProgress:ok?adj:null,score:ok?k.score:null,grade:ok?k.grade:null,scoring:ok?cfg:null,selfComment:ok?(p.selfComment||""):"",by:S.me,byName:myName(),at:now(),comment:comment.slice(0,2000)}}
+    await apprRef(uid,period).set(a);S.adj={};toast(ok?(phase==="review"?"Đã duyệt và chốt % KPI":"Đã duyệt"):"Đã trả lại cho nhân viên");await refreshEntry(uid,period)}
+  catch(e){writeErr(e)}finally{btn.disabled=false}}
+async function reopenPhase(uid,period,phase){
+  try{const[ps,as]=await Promise.all([planRef(uid,period).get(),apprRef(uid,period).get()]);const p=ps.exists?ps.data():{},a=as.exists?clone(as.data()):{};
+    if(phase==="plan"){a.plan={state:"returned",rev:p.planRev||0,items:null,by:S.me,byName:myName(),at:now(),comment:"Quản lý mở lại kế hoạch để chỉnh sửa."};delete a.review}
+    else a.review={state:"returned",rev:p.reviewRev||0,results:null,mgrProgress:null,score:null,grade:null,selfComment:"",by:S.me,byName:myName(),at:now(),comment:"Quản lý mở lại phần tự đánh giá để chỉnh sửa."};
+    await apprRef(uid,period).set(a);toast("Đã mở lại cho nhân viên chỉnh sửa");await refreshEntry(uid,period)}catch(e){writeErr(e)}}
+
+/* ================= THIẾT LẬP ================= */
+function renderSetup(){
+  const ds=Object.entries(S.depts).sort((a,b)=>a[1].name.localeCompare(b[1].name,"vi"));
+  const ms=Object.entries(S.members).sort((a,b)=>nm(a[0]).localeCompare(nm(b[0]),"vi"));
+  const memCount=id=>ms.filter(([,m])=>m.deptId===id).length;
+  const c=sc();const g=k=>((c.grades||[]).find(x=>x.k===k)||{}).min;
+  app.innerHTML=`<div><h1>Thiết lập</h1><p class="sub">Phòng ban, người duyệt và cách tính % KPI.</p></div>
+  <div class="note">Ai đang hoạt động trong app chấm công đều vào được mục Đánh giá. Thêm, khóa hoặc mở khóa nhân viên ở mục <a class="back" href="./#staff">Nhân viên</a> của app chấm công.</div>
+  <div class="panel"><h2>1. Phòng ban</h2>
+    <form class="row" id="dp-add"><label class="f grow">Tên phòng ban mới<input id="dp-name" maxlength="60" required placeholder="VD: Marketing"></label><button class="pri" type="submit">Thêm phòng ban</button></form>
+    ${ds.length?`<div class="tbl-wrap"><table><thead><tr><th>Phòng ban</th><th>Người duyệt</th><th class="num">Thành viên</th><th></th></tr></thead><tbody>
+    ${ds.map(([id,d])=>`<tr><td><input id="dn-${esc(id)}" data-dn="${esc(id)}" value="${esc(d.name)}" maxlength="60" aria-label="Tên phòng ban"></td>
+      <td>${(d.managerIds||[]).length?`<div class="chips">${d.managerIds.map(u=>`<span class="chip">${esc(nm(u))}</span>`).join("")}</div>`:'<span class="pill st-warn">Chưa có</span>'}</td>
+      <td class="num">${memCount(id)}</td><td class="nw">${memCount(id)?"":`<button class="ghost danger" data-dd="${esc(id)}">${cl("dd-"+id,"Xóa","Bấm lần nữa để xóa")}</button>`}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty"><strong>Chưa có phòng ban</strong><span>Thêm phòng ban đầu tiên, ví dụ Marketing.</span></div>`}
+  </div>
+  <div class="panel"><h2>2. Thành viên & người duyệt</h2>
+    ${ms.length?`<div class="tbl-wrap"><table><thead><tr><th>Họ tên</th><th>Chức danh</th><th>Phòng ban</th><th>Vai trò</th><th></th></tr></thead><tbody>
+    ${ms.map(([uid,m])=>{const isMgr=!!(S.depts[m.deptId]&&(S.depts[m.deptId].managerIds||[]).includes(uid));return `<tr><td><strong>${esc(nm(uid))}</strong>${uid===S.me?' <span class="small muted">(bạn)</span>':""}<div class="small muted">${esc(m.email||"")}</div></td>
+      <td><input id="mt-${esc(uid)}" data-mt="${esc(uid)}" value="${esc(m.title||"")}" maxlength="60" aria-label="Chức danh"></td>
+      <td><select id="md-${esc(uid)}" data-md="${esc(uid)}" aria-label="Phòng ban">${ds.map(([id,d])=>`<option value="${esc(id)}"${id===m.deptId?" selected":""}>${esc(d.name)}</option>`).join("")}${S.depts[m.deptId]?"":`<option selected value="">(Đã xóa)</option>`}</select></td>
+      <td><select id="mr-${esc(uid)}" data-mr="${esc(uid)}" aria-label="Vai trò"><option value="staff"${isMgr?"":" selected"}>Nhân viên</option><option value="mgr"${isMgr?" selected":""}>Quản lý duyệt</option></select></td>
+      <td class="nw"><button class="ghost danger" data-mx="${esc(uid)}">${cl("mx-"+uid,"Gỡ","Bấm lần nữa để gỡ")}</button></td></tr>`}).join("")}</tbody></table></div>
+    <p class="small muted" style="margin:0">Mỗi người tự chọn phòng ban khi mở mục Đánh giá lần đầu. Một phòng ban có thể có nhiều người duyệt. Gỡ thành viên không xóa kế hoạch đã lưu.</p>`
+    :`<div class="empty"><strong>Chưa có thành viên</strong><span>Nhân sự đăng nhập và chọn phòng ban ở mục Của tôi.</span></div>`}
+  </div>
+  <form class="panel" id="sc-form"><h2>3. Cách tính điểm & xếp loại</h2>
+    <p class="small muted" style="margin:0">% mỗi nhóm = trung bình % các hạng mục trong nhóm (Hoàn thành = 100%). % hoàn thành KPI = tổng % nhóm × trọng số. Thay đổi chỉ áp dụng cho các phiếu chốt sau thời điểm lưu; phiếu đã chốt giữ nguyên.</p>
+    <div class="row">${TIERS.map(t=>`<label class="f">Trọng số ${t.tag} (%)<input class="sm" type="number" min="0" max="100" id="sw-${t.k}" value="${Number(c.w[t.k])||0}"></label>`).join("")}
+      <label class="f grow">Nhóm Should/Could không lập kế hoạch<select id="s-miss"><option value="redistribute"${c.missing!=="zero"?" selected":""}>Chia lại trọng số cho nhóm còn lại</option><option value="zero"${c.missing==="zero"?" selected":""}>Tính 0 điểm cho nhóm đó</option></select></label></div>
+    <div class="row">${["A","B","C"].map(k=>`<label class="f">Xếp loại ${k} từ (% KPI)<input class="sm" type="number" min="0" max="100" id="sg-${k}" value="${g(k)==null?"":g(k)}"></label>`).join("")}<span class="small muted" style="padding-bottom:10px">Dưới mức C là D.</span></div>
+    <div class="row between center"><span class="small muted" id="sc-msg"></span><button class="pri" type="submit">Lưu cách tính</button></div>
+  </form>`;
+  document.getElementById("dp-add").onsubmit=async e=>{e.preventDefault();const n=document.getElementById("dp-name").value.trim();if(!n)return;try{await S.db.collection("msc_departments").add({name:n,managerIds:[],createdAt:now()});toast("Đã thêm phòng ban "+n)}catch(err){writeErr(err)}};
+  app.querySelectorAll("[data-dn]").forEach(el=>el.onchange=async()=>{const v=el.value.trim();if(!v)return;try{await S.db.doc("msc_departments/"+el.dataset.dn).update({name:v});toast("Đã đổi tên")}catch(e){writeErr(e)}});
+  app.querySelectorAll("[data-dd]").forEach(b=>b.onclick=async()=>{if(!armed("dd-"+b.dataset.dd))return;try{await S.db.doc("msc_departments/"+b.dataset.dd).delete();toast("Đã xóa phòng ban")}catch(e){writeErr(e)}});
+  app.querySelectorAll("[data-mt]").forEach(el=>el.onchange=async()=>{try{await S.db.doc("msc_members/"+el.dataset.mt).update({title:el.value.trim().slice(0,60)});toast("Đã lưu chức danh")}catch(e){writeErr(e)}});
+  app.querySelectorAll("[data-md]").forEach(el=>el.onchange=async()=>{const uid=el.dataset.md,old=S.members[uid].deptId,nw=el.value;if(!nw)return;
+    try{const od=S.depts[old];const wasMgr=od&&(od.managerIds||[]).includes(uid);if(wasMgr)await S.db.doc("msc_departments/"+old).update({managerIds:od.managerIds.filter(x=>x!==uid)});
+      await S.db.doc("msc_members/"+uid).update({deptId:nw});toast("Đã chuyển phòng ban"+(wasMgr?". Vai trò quản lý ở phòng cũ đã được gỡ.":""))}catch(e){writeErr(e)}});
+  app.querySelectorAll("[data-mr]").forEach(el=>el.onchange=async()=>{const uid=el.dataset.mr,d=S.depts[S.members[uid].deptId];if(!d){toast("Hãy chọn phòng ban cho thành viên trước.");return render(true)}
+    const ids=new Set(d.managerIds||[]);if(el.value==="mgr")ids.add(uid);else ids.delete(uid);
+    try{await S.db.doc("msc_departments/"+S.members[uid].deptId).update({managerIds:[...ids]});toast(el.value==="mgr"?"Đã đặt làm quản lý duyệt":"Đã chuyển về nhân viên")}catch(e){writeErr(e)}});
+  app.querySelectorAll("[data-mx]").forEach(b=>b.onclick=async()=>{const uid=b.dataset.mx;if(!armed("mx-"+uid))return;
+    try{const d=S.depts[S.members[uid].deptId];if(d&&(d.managerIds||[]).includes(uid))await S.db.doc("msc_departments/"+S.members[uid].deptId).update({managerIds:d.managerIds.filter(x=>x!==uid)});await S.db.doc("msc_members/"+uid).delete();toast("Đã gỡ thành viên")}catch(e){writeErr(e)}});
+  document.getElementById("sc-form").onsubmit=async e=>{e.preventDefault();
+    const w={};TIERS.forEach(t=>w[t.k]=Math.max(0,Math.min(100,num(document.getElementById("sw-"+t.k).value)||0)));
+    const sum=w.must+w.should+w.could;if(sum!==100)return toast("Tổng trọng số phải bằng 100% (hiện là "+sum+"%).");
+    const A=num(document.getElementById("sg-A").value),B=num(document.getElementById("sg-B").value),C=num(document.getElementById("sg-C").value);
+    if([A,B,C].some(x=>x==null||x<0||x>100)||!(A>B&&B>C))return toast("Ngưỡng xếp loại phải theo thứ tự A > B > C, trong khoảng 0–100.");
+    try{await S.db.doc("msc_settings/scoring").set({w,missing:document.getElementById("s-miss").value,grades:[{k:"A",min:A},{k:"B",min:B},{k:"C",min:C},{k:"D",min:0}],updatedAt:now(),by:S.me});toast("Đã lưu cách tính điểm")}catch(err){writeErr(err)}};
+}
+
+/* ---------- lỗi ghi ---------- */
+function writeErr(e){const c=e&&e.code;console.error(e);
+  if(c==="permission-denied")toast("Bạn không có quyền thực hiện thao tác này (hoặc phiếu đã khóa).");
+  else if(c==="resource-exhausted")toast("Đã vượt hạn mức miễn phí hôm nay. Thử lại vào ngày mai.");
+  else if(c==="unavailable")toast("Mất kết nối. Kiểm tra mạng rồi thử lại.");
+  else toast("Không lưu được: "+(c||"lỗi không xác định"))}
+
+/* ---------- kết nối dữ liệu ---------- */
+function subOwn(){
+  S.unsub.forEach(u=>{try{u()}catch(e){}});S.unsub=[];S.ownLoaded={p:false,a:false};S.myPlan=null;S.myAppr=null;
+  if(!S.db||!S.me||!S.allowed)return;const per=S.period;
+  const onChange=()=>{if(!S.dirty)S.form=null;render()};
+  S.unsub.push(planRef(S.me,per).onSnapshot(s=>{if(per!==S.period)return;S.myPlan=s.exists?s.data():null;S.ownLoaded.p=true;onChange()},()=>{S.ownLoaded.p=true;render()}));
+  S.unsub.push(apprRef(S.me,per).onSnapshot(s=>{if(per!==S.period)return;S.myAppr=s.exists?s.data():null;S.ownLoaded.a=true;onChange()},()=>{S.ownLoaded.a=true;render()}));
+  checkPrev();
+}
+async function checkPrev(){S.prevCheck=null;if(!S.db||!S.me)return;const pp=prevMonth(curMonth());try{const[ps,as]=await Promise.all([planRef(S.me,pp).get(),apprRef(S.me,pp).get()]);S.prevCheck={period:pp,st:stateOf(ps.exists?ps.data():null,as.exists?as.data():null)};render()}catch(e){}}
+function stopAll(){[...S.unsub,...S.gunsub].forEach(u=>{try{u()}catch(e){}});S.unsub=[];S.gunsub=[]}
+async function checkAccess(){
+  S.allowed=null;render(true);
+  try{const[a,p]=await Promise.all([S.db.doc("admins/"+S.me).get(),S.db.doc("users/"+S.me).get()]);S.isAdmin=a.exists;S.profile=p.exists?p.data():null}
+  catch(e){console.error(e);S.isAdmin=false;S.profile=null}
+  S.allowed=S.isAdmin||!!(S.profile&&S.profile.active===true);
+  if(!S.allowed){render(true);return}
+  stopAll();
+  const err=e=>{console.error(e);toast("Không tải được dữ liệu: "+(e.code||""))};
+  S.gunsub.push(S.db.collection("msc_departments").onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.depts=o;S.loaded.depts=true;maybeLoadTeam();render()},err));
+  S.gunsub.push(S.db.collection("msc_members").onSnapshot(s=>{const o={},n={};s.docs.forEach(d=>{const x=d.data();o[d.id]=x;n[d.id]=x.name||x.email||"Thành viên"});S.members=o;S.names=n;S.loaded.members=true;maybeLoadTeam();render();syncMyName()},err));
+  S.gunsub.push(S.db.doc("msc_settings/scoring").onSnapshot(s=>{S.scoring=s.exists?Object.assign(clone(DEF_SC),s.data()):null;render()},err));
+  subOwn();render(true);
+}
+// Cập nhật tên trong danh sách đánh giá nếu quản lý đổi tên ở app chấm công
+let nameSynced=false;
+async function syncMyName(){const m=S.members[S.me];if(nameSynced||!m||!S.profile||!S.profile.name||m.name===S.profile.name)return;nameSynced=true;try{await S.db.doc("msc_members/"+S.me).update({name:S.profile.name.slice(0,80)})}catch(e){}}
+function start(){
+  firebase.initializeApp(window.FIREBASE_CONFIG);S.auth=firebase.auth();S.db=firebase.firestore();
+  S.auth.onAuthStateChanged(u=>{
+    stopAll();
+    S.authUser=u;S.team={};S.teamLoadedFor=null;S.detail=null;S.form=null;S.loaded={depts:false,members:false};S.members={};S.depts={};S.names={};nameSynced=false;
+    if(!u){S.me=null;S.email="";S.isAdmin=false;S.allowed=null;render(true);return}
+    S.me=u.uid;S.email=(u.email||"").toLowerCase();S.isAdmin=false;
+    checkAccess();
+  });
+}
+start();
+})();
+</script>
+</body>
+</html>

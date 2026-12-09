@@ -59,5 +59,68 @@ service cloud.firestore {
           && request.resource.data.date == day;
       }
     }
+
+    // ================= ĐÁNH GIÁ THÁNG (Must · Should · Could) =================
+    function mscOk() { return isAdmin() || isActive(); }
+    function mscMemberDoc(uid) { return /databases/$(database)/documents/msc_members/$(uid); }
+    function mscDeptDoc(id) { return /databases/$(database)/documents/msc_departments/$(id); }
+    // Người đang đăng nhập là quản lý duyệt của phòng ban mà uid thuộc về (không phải chính mình)
+    function mscManages(uid) {
+      return mscOk() && request.auth.uid != uid
+        && exists(mscMemberDoc(uid))
+        && exists(mscDeptDoc(get(mscMemberDoc(uid)).data.deptId))
+        && request.auth.uid in get(mscDeptDoc(get(mscMemberDoc(uid)).data.deptId)).data.get('managerIds', []);
+    }
+    function mscApprDoc(uid, p) { return /databases/$(database)/documents/msc_approvals/$(uid)/months/$(p); }
+    function mscApprPart(uid, p, part) {
+      return exists(mscApprDoc(uid, p)) ? get(mscApprDoc(uid, p)).data.get(part, {}) : {};
+    }
+    // Đã gửi duyệt mà chưa bị quản lý trả lại (đúng lần gửi đó) thì khóa
+    function mscSentLocked(uid, p, statusF, revF, part) {
+      return resource != null && resource.data.get(statusF, '') == 'submitted'
+        && !(mscApprPart(uid, p, part).get('state', '') == 'returned'
+             && mscApprPart(uid, p, part).get('rev', -1) == resource.data.get(revF, 0));
+    }
+    function mscSame(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+    function mscOld(field, dflt) { return resource == null ? dflt : resource.data.get(field, dflt); }
+
+    match /msc_settings/{id} {
+      allow read: if mscOk();
+      allow write: if isAdmin();
+    }
+    match /msc_departments/{id} {
+      allow read: if mscOk();
+      allow write: if isAdmin();
+    }
+    match /msc_members/{uid} {
+      allow read: if mscOk();
+      // Nhân viên tự tham gia phòng ban 1 lần; sau đó chỉ quản lý (admin) đổi được phòng ban
+      allow create: if isAdmin() || (mscOk() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['deptId', 'title', 'name', 'email', 'joinedAt'])
+        && exists(mscDeptDoc(request.resource.data.deptId)));
+      allow update: if isAdmin() || (mscOk() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'name']));
+      allow delete: if isAdmin();
+    }
+    // Kế hoạch & tự đánh giá của nhân viên
+    match /msc_plans/{uid}/months/{p} {
+      allow read: if (mscOk() && request.auth.uid == uid) || mscManages(uid) || isAdmin();
+      allow create, update: if mscOk() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && (!mscSentLocked(uid, p, 'planStatus', 'planRev', 'plan') || mscSame(['items', 'planStatus', 'planRev', 'planSubmittedAt']))
+        && (!mscSentLocked(uid, p, 'reviewStatus', 'reviewRev', 'review') || mscSame(['review', 'selfComment', 'reviewStatus', 'reviewRev', 'reviewSubmittedAt']))
+        && (mscApprPart(uid, p, 'plan').get('state', '') != 'approved' || request.resource.data.get('items', []) == mscOld('items', []))
+        && (mscApprPart(uid, p, 'review').get('state', '') != 'approved'
+             || (request.resource.data.get('review', {}) == mscOld('review', {})
+                 && request.resource.data.get('selfComment', '') == mscOld('selfComment', '')));
+      allow delete: if isAdmin();
+    }
+    // Quyết định duyệt — quản lý phòng ban (không tự duyệt cho mình) hoặc quản trị (được duyệt cả phiếu của mình)
+    match /msc_approvals/{uid}/months/{p} {
+      allow read: if (mscOk() && request.auth.uid == uid) || mscManages(uid) || isAdmin();
+      allow write: if isAdmin() || mscManages(uid);
+    }
   }
 }

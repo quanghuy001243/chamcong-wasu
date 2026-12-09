@@ -1,6 +1,6 @@
 {
-  "name": "Chấm công WASU",
-  "short_name": "Chấm công",
+  "name": "Văn phòng WASU",
+  "short_name": "Văn phòng WASU",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

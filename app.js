@@ -1,4 +1,4 @@
-// Chấm công WASU — web app (Firebase Auth + Firestore)
+// Văn phòng WASU (chấm công) — web app (Firebase Auth + Firestore)
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
@@ -302,18 +302,19 @@ const IC = {
   report: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   staff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/><circle cx="18" cy="9" r="2.4"/><path d="M16.5 14.6c2.3.2 3.9 1.7 4.5 4.4"/></svg>',
   kiosk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7.5 10h1M11.5 10h1M15.5 10h1"/></svg>',
+  danhgia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 17h8"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
 };
-const LABEL = { home: 'Chấm công', history: 'Lịch sử', live: 'Trực tiếp', report: 'Báo cáo', staff: 'Nhân viên', kiosk: 'Màn hình mã', settings: 'Cài đặt' };
+const LABEL = { home: 'Chấm công', history: 'Lịch sử', live: 'Trực tiếp', report: 'Báo cáo', staff: 'Nhân viên', kiosk: 'Màn hình mã', danhgia: 'Đánh giá', settings: 'Cài đặt' };
 
 function navHTML() {
-  const list = S.isAdmin ? ['home', 'live', 'report', 'staff', ...(usesCode() ? ['kiosk'] : []), 'settings'] : ['home', 'history'];
-  return `<nav class="tabs"><div class="in">${list.map(v => `<a href="#${v}" class="${S.view === v ? 'on' : ''}">${IC[v]}<span>${LABEL[v]}</span></a>`).join('')}</div></nav>`;
+  const list = S.isAdmin ? ['home', 'live', 'report', 'danhgia', 'staff', ...(usesCode() ? ['kiosk'] : []), 'settings'] : ['home', 'history', 'danhgia'];
+  return `<nav class="tabs"><div class="in">${list.map(v => `<a href="${v === 'danhgia' ? 'danh-gia.html' : '#' + v}" class="${S.view === v ? 'on' : ''}">${IC[v]}<span>${LABEL[v]}</span></a>`).join('')}</div></nav>`;
 }
 function topHTML() {
   const who = S.me ? `<div style="display:flex;align-items:center;gap:8px">${S.isAdmin ? '<span class="pill blue">Quản lý</span>' : ''}<button class="btn small" data-logout>Đăng xuất</button></div>` : '';
   return `<div class="top"><div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5BD39A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-  <div><b>Chấm công</b><small>${esc(S.config.name)}${S.me ? ' · ' + esc(nameOf(S.me)) : ''}</small></div></div>${who}</div>`;
+  <div><b>Văn phòng WASU</b><small>Chấm công${S.me ? ' · ' + esc(nameOf(S.me)) : ''}</small></div></div>${who}</div>`;
 }
 
 // ---------- render ----------
@@ -742,7 +743,7 @@ function kioskHTML() {
     <div class="code mono" data-kcode>------</div>
     <div class="bar"><i data-kbar style="width:100%"></i></div>
     <div style="color:#B9C7BF" class="mono" data-kclock></div>
-    <p style="color:#D5DED9;margin-top:18px;font-size:17px">Mở app <b>Chấm công</b> → bấm Check-in / Check-out → nhập mã trên</p>
+    <p style="color:#D5DED9;margin-top:18px;font-size:17px">Mở app <b>Văn phòng WASU</b> → bấm Check-in / Check-out → nhập mã trên</p>
     <div class="feed">${feed.map(a => {
       const la = a.lastAction, lc = a.lastCheck, ok = lc && lc.key === la.key ? (lc.ok ? '✅' : '❌') : '⏳';
       return `<div class="it"><span>${ok} <b>${esc(nameOf(a.id))}</b> ${la.kind === 'in' ? 'check-in' : 'check-out'}</span><span class="mono">${hm(la.t)}</span></div>`;
