@@ -107,7 +107,10 @@ tbody tr.click:hover td{background:var(--surface-2)}
 .tier{display:grid;gap:10px}
 .tier-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .tier-h .muted{font-size:12px}
-.slot{display:grid;grid-template-columns:46px minmax(0,2fr) minmax(0,2fr) 150px;gap:8px;align-items:center}
+.slot{display:grid;grid-template-columns:46px minmax(0,2fr) minmax(0,2fr) 300px;gap:8px;align-items:center}
+.range{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+.range span{font-size:12px;color:var(--muted)}
+.range input.bad{border-color:var(--bad)}
 .slot.rv{grid-template-columns:46px minmax(0,2.2fr) 160px 96px minmax(0,1.6fr)}
 .slot .ttl{font-weight:600}
 .slot .out{color:var(--muted);font-size:12px}
@@ -186,6 +189,7 @@ function num(v){if(v===""||v==null)return null;const n=Number(String(v).replace(
 function now(){return new Date().toISOString()}
 function dt(s){try{return new Date(s).toLocaleString("vi-VN",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}catch(e){return ""}}
 function dd(s){if(!s)return "–";const[y,m,d]=s.split("-");return d+"/"+m}
+function rng(it){const f=it.from||"",t=it.to||it.deadline||"";if(!f&&!t)return "–";if(f&&t)return f===t?dd(f):dd(f)+" – "+dd(t);return f?"Từ "+dd(f):"Đến "+dd(t)}
 let toastT;function toast(t){const el=document.getElementById("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,3600)}
 function nm(uid){return S.names[uid]||(uid===S.me?myName():"Thành viên")}
 function myName(){return (S.profile&&S.profile.name)||(S.authUser&&S.authUser.email)||"Bạn"}
@@ -293,7 +297,7 @@ function renderDenied(){
 function buildForm(){
   const p=S.myPlan,a=S.myAppr,st=stateOf(p,a);
   const src=(p&&p.items)||[];
-  const items=SLOTS.map(s=>{const f=src.find(i=>i.id===s.id)||{};return{id:s.id,tier:s.tier,title:f.title||"",outcome:f.outcome||"",deadline:f.deadline||""}});
+  const items=SLOTS.map(s=>{const f=src.find(i=>i.id===s.id)||{};return{id:s.id,tier:s.tier,title:f.title||"",outcome:f.outcome||"",from:f.from||"",to:f.to||f.deadline||""}});
   S.form={items,review:clone((p&&p.review)||{}),selfComment:(p&&p.selfComment)||""};S.formKey=S.period+"|"+st;S.dirty=false;
 }
 function renderMine(){
@@ -344,19 +348,24 @@ function stepper(st){
   return `<div class="steps">${names.map((n,k)=>`<div class="step ${k===ret?"ret":k<i?"done":k===i?"cur":""}"><span class="n">BƯỚC ${k+1}${k<i&&k!==ret?" · XONG":k===ret?" · CẦN SỬA":""}</span><span class="t">${n}</span></div>`).join("")}</div>`}
 function planForm(){
   const f=S.form;
-  return `<div class="panel"><div class="row between center"><h2>Đầu việc trong tháng</h2><span class="small muted">Điền đủ 4 Must là gửi được; Should và Could không bắt buộc</span></div>
+  return `<div class="panel"><div class="row between center"><h2>Đầu việc trong tháng</h2><span class="small muted">Điền đủ 4 Must là gửi được; Should và Could không bắt buộc. Cột cuối: thời gian thực hiện từ ngày – đến ngày</span></div>
   ${TIERS.map(t=>`<div class="tier"><div class="tier-h"><span class="tag t-${t.k}">${t.tag}</span><h3>${t.vn}</h3><span class="muted">${t.k==="must"?"bắt buộc đủ "+t.n+" đầu việc":"tối đa "+t.n+" đầu việc, không bắt buộc"} · trọng số ${Number(sc().w[t.k])||0}%</span></div>
     ${SLOTS.filter(s=>s.tier===t.k).map(s=>{const it=f.items.find(i=>i.id===s.id);return `<div class="slot">${tag(s)}
       <input id="pt-${s.id}" data-i="${s.id}" data-f="title" maxlength="160" value="${esc(it.title)}" placeholder="Công việc cần làm" aria-label="${s.code}: công việc">
       <input id="po-${s.id}" data-i="${s.id}" data-f="outcome" maxlength="240" value="${esc(it.outcome)}" placeholder="Kết quả cần đạt / chỉ số đo" aria-label="${s.code}: kết quả cần đạt">
-      <input id="pd-${s.id}" data-i="${s.id}" data-f="deadline" type="date" value="${esc(it.deadline)}" aria-label="${s.code}: hạn hoàn thành"></div>`}).join("")}</div>`).join(`<div class="hr"></div>`)}
+      <div class="range"><input id="pf-${s.id}" data-i="${s.id}" data-f="from" type="date" value="${esc(it.from)}" aria-label="${s.code}: từ ngày" title="Từ ngày"><span>đến</span><input id="pt2-${s.id}" data-i="${s.id}" data-f="to" type="date" value="${esc(it.to)}" aria-label="${s.code}: đến ngày" title="Đến ngày"></div></div>`}).join("")}</div>`).join(`<div class="hr"></div>`)}
   <div class="row between center"><span class="small muted" id="pf-msg"></span><div class="row"><button id="pf-save">Lưu nháp</button><button class="pri" id="pf-submit">${cl("sp","Gửi quản lý duyệt","Gửi xong sẽ khóa, bấm lần nữa để gửi")}</button></div></div></div>`}
 function planMissing(){return S.form.items.filter(i=>i.tier==="must"&&!i.title.trim()).length}
+function badRange(){return S.form.items.filter(i=>i.from&&i.to&&i.from>i.to)}
 function bindPlanForm(){
-  const msg=()=>{const n=planMissing(),el=document.getElementById("pf-msg");if(el)el.textContent=n?`Còn ${n} đầu việc Must chưa điền.`:`Đã đủ 4 Must, tổng cộng ${S.form.items.filter(i=>i.title.trim()).length} đầu việc. Có thể gửi duyệt.`};msg();
-  app.querySelectorAll("[data-i]").forEach(el=>{el.oninput=()=>{const it=S.form.items.find(i=>i.id===el.dataset.i);it[el.dataset.f]=el.value;S.dirty=true;msg()}});
-  document.getElementById("pf-save").onclick=e=>savePlan(false,e.target);
-  document.getElementById("pf-submit").onclick=e=>{if(planMissing())return toast("Cần điền đủ 4 đầu việc Must trước khi gửi.");if(!armed("sp"))return;savePlan(true,e.target)};
+  const msg=()=>{const n=planMissing(),b=badRange(),el=document.getElementById("pf-msg");
+    app.querySelectorAll('.range input').forEach(x=>x.classList.toggle("bad",b.some(i=>i.id===x.dataset.i)));
+    if(el)el.textContent=b.length?`${b.map(i=>(SLOTS.find(x=>x.id===i.id)||{}).code).join(", ")}: "từ ngày" đang sau "đến ngày".`:n?`Còn ${n} đầu việc Must chưa điền.`:`Đã đủ 4 Must, tổng cộng ${S.form.items.filter(i=>i.title.trim()).length} đầu việc. Có thể gửi duyệt.`};msg();
+  app.querySelectorAll("[data-i]").forEach(el=>{const h=()=>{const it=S.form.items.find(i=>i.id===el.dataset.i);it[el.dataset.f]=el.value;
+    if(el.dataset.f==="from"&&el.value){const t=document.getElementById("pt2-"+it.id);if(t){t.min=el.value;if(!it.to){it.to=el.value;t.value=el.value}}}
+    S.dirty=true;msg()};el.oninput=h;el.onchange=h});
+  document.getElementById("pf-save").onclick=e=>{if(badRange().length)return toast("Có đầu việc \"từ ngày\" sau \"đến ngày\". Sửa lại rồi lưu.");savePlan(false,e.target)};
+  document.getElementById("pf-submit").onclick=e=>{if(planMissing())return toast("Cần điền đủ 4 đầu việc Must trước khi gửi.");if(badRange().length)return toast("Có đầu việc \"từ ngày\" sau \"đến ngày\". Sửa lại rồi gửi.");if(!armed("sp"))return;savePlan(true,e.target)};
 }
 function reviewForm(items){
   const f=S.form;
@@ -364,7 +373,7 @@ function reviewForm(items){
   <div id="rv-sum">${summaryHtml(items,f.review)}</div>
   ${TIERS.filter(t=>items.some(i=>i.tier===t.k)).map(t=>`<div class="tier"><div class="tier-h"><span class="tag t-${t.k}">${t.tag}</span><h3>${t.vn}</h3></div>
     ${items.filter(i=>i.tier===t.k).map(it=>{const s=SLOTS.find(x=>x.id===it.id)||{code:"",tier:it.tier};const r=f.review[it.id]||{};return `<div class="slot rv">${tag(s)}
-      <div><div class="ttl">${esc(it.title)}</div><div class="out">${esc(it.outcome||"")}${it.deadline?" · Hạn "+dd(it.deadline):""}</div></div>
+      <div><div class="ttl">${esc(it.title)}</div><div class="out">${esc(it.outcome||"")}${(it.from||it.to||it.deadline)?" · "+rng(it):""}</div></div>
       <select id="rd-${it.id}" data-r="${it.id}" data-f="done" aria-label="${s.code}: kết quả"><option value="">– Chọn kết quả –</option><option value="1"${r.done===true?" selected":""}>Hoàn thành</option><option value="0"${r.done===false?" selected":""}>Chưa hoàn thành</option></select>
       <input id="rp-${it.id}" data-r="${it.id}" data-f="progress" type="number" min="0" max="100" step="5" inputmode="numeric" value="${r.done===true?100:esc(r.progress==null?"":r.progress)}" ${r.done===true?"disabled":""} placeholder="%" aria-label="${s.code}: tiến độ phần trăm">
       <input id="rn-${it.id}" data-r="${it.id}" data-f="note" maxlength="300" value="${esc(r.note||"")}" placeholder="Ghi chú / link minh chứng" aria-label="${s.code}: ghi chú"></div>`}).join("")}</div>`).join(`<div class="hr"></div>`)}
@@ -386,13 +395,13 @@ function sortItems(items){const order=SLOTS.map(s=>s.id);return items.slice().so
 function itemsTable(items,results,adj){
   if(!items.length)return `<div class="empty"><strong>Chưa có đầu việc</strong></div>`;
   const showAdj=adj&&Object.keys(adj).length;
-  return `<div class="tbl-wrap"><table><thead><tr><th>Mã</th><th>Công việc</th><th>Kết quả cần đạt</th><th>Hạn</th>${results?`<th>Tự đánh giá</th><th class='num'>Tiến độ</th>${showAdj?"<th class='num'>QL xác nhận</th>":""}<th>Ghi chú</th>`:""}</tr></thead><tbody>
+  return `<div class="tbl-wrap"><table><thead><tr><th>Mã</th><th>Công việc</th><th>Kết quả cần đạt</th><th>Thời gian</th>${results?`<th>Tự đánh giá</th><th class='num'>Tiến độ</th>${showAdj?"<th class='num'>QL xác nhận</th>":""}<th>Ghi chú</th>`:""}</tr></thead><tbody>
   ${sortItems(items).map(it=>{const s=SLOTS.find(x=>x.id===it.id)||{code:"?",tier:it.tier};const r=results&&results[it.id];const pg=prog(r);const av=showAdj?adj[it.id]:null;
-    return `<tr><td>${tag(s)}</td><td><strong>${esc(it.title)}</strong></td><td class="muted">${esc(it.outcome||"–")}</td><td class="nw">${dd(it.deadline)}</td>
+    return `<tr><td>${tag(s)}</td><td><strong>${esc(it.title)}</strong></td><td class="muted">${esc(it.outcome||"–")}</td><td class="nw">${rng(it)}</td>
     ${results?`<td class="nw">${r&&r.done===true?'<span class="pill st-good">Hoàn thành</span>':r&&r.done===false?'<span class="pill st-bad">Chưa hoàn thành</span>':'<span class="pill st-none">Chưa chọn</span>'}</td>
       <td class="num nw">${pg==null?"–":pg+"%"}<span class="bar"><i style="width:${pg||0}%"></i></span></td>${showAdj?`<td class="num nw"><strong>${av==null?"–":av+"%"}</strong></td>`:""}<td class="muted">${linkify(r&&r.note)}</td>`:""}</tr>`}).join("")}</tbody></table></div>`}
 function linkify(t){if(!t)return "–";const e=esc(t);return e.replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.length>40?u.slice(0,40)+"…":u}</a>`)}
-function cleanItems(items){return items.filter(i=>String(i.title||"").trim()).map(i=>({id:i.id,tier:i.tier,title:String(i.title||"").trim().slice(0,160),outcome:String(i.outcome||"").trim().slice(0,240),deadline:i.deadline||""}))}
+function cleanItems(items){return items.filter(i=>String(i.title||"").trim()).map(i=>({id:i.id,tier:i.tier,title:String(i.title||"").trim().slice(0,160),outcome:String(i.outcome||"").trim().slice(0,240),from:i.from||"",to:i.to||i.deadline||""}))}
 function cleanReview(rv){const o={};Object.entries(rv||{}).forEach(([k,r])=>{if(!r)return;o[k]={done:r.done===true?true:r.done===false?false:null,progress:r.done===true?100:(num(r.progress)==null?null:Math.max(0,Math.min(99,num(r.progress)))),note:String(r.note||"").slice(0,300)}});return o}
 async function savePlan(submit,btn){
   btn.disabled=true;
