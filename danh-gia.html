@@ -84,7 +84,7 @@ tbody tr.click:hover td{background:var(--surface-2)}
 .st-bad{background:var(--bad-soft);color:var(--bad)}
 .st-good{background:var(--good-soft);color:var(--good)}
 .grade{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:7px;font-family:var(--display);font-weight:700;font-size:14px}
-.g-A{background:var(--good-soft);color:var(--good)}.g-B{background:var(--info-soft);color:var(--info)}.g-C{background:var(--warn-soft);color:var(--warn)}.g-D{background:var(--bad-soft);color:var(--bad)}
+.g-Ap{background:#14231C;color:#5BD39A}.g-A{background:var(--good-soft);color:var(--good)}.g-B{background:var(--info-soft);color:var(--info)}.g-C{background:var(--warn-soft);color:var(--warn)}.g-D{background:var(--bad-soft);color:var(--bad)}
 .tag{display:inline-grid;place-items:center;min-width:38px;height:24px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.03em;font-variant-numeric:tabular-nums}
 .t-must{background:var(--accent);color:var(--accent-ink)}
 .t-should{background:var(--info-soft);color:var(--info)}
@@ -170,8 +170,8 @@ const STATES={
   none:["Chưa lập kế hoạch","st-none"],plan_draft:["Đang soạn kế hoạch","st-none"],plan_pending:["Chờ duyệt kế hoạch","st-warn"],plan_returned:["Kế hoạch bị trả lại","st-bad"],
   executing:["Đang thực hiện","st-info"],review_pending:["Chờ duyệt đánh giá","st-warn"],review_returned:["Đánh giá bị trả lại","st-bad"],done:["Hoàn tất","st-good"]};
 const VIEWS=[["cua-toi","Của tôi"],["cho-duyet","Chờ duyệt"],["phong-ban","Phòng ban"],["thiet-lap","Thiết lập"]];
-const DEF_PAY={A:110,B:100,C:75,D:50};
-const DEF_SC={mode:"sum",pay:{A:110,B:100,C:75,D:50},w:{must:100,should:20,could:10},grades:[{k:"A",min:110},{k:"B",min:85},{k:"C",min:60},{k:"D",min:0}]};
+const DEF_PAY={"A+":130,A:110,B:100,C:75,D:50};
+const DEF_SC={mode:"sum",pay:{"A+":130,A:110,B:100,C:75,D:50},w:{must:100,should:20,could:10},grades:[{k:"A+",min:120},{k:"A",min:110},{k:"B",min:85},{k:"C",min:60},{k:"D",min:0}]};
 
 const S={db:null,auth:null,authUser:null,me:null,email:"",isAdmin:false,allowed:null,
   depts:{},members:{},names:{},profile:null,scoring:null,loaded:{depts:false,members:false},
@@ -226,7 +226,11 @@ function resultsFor(p,a){return(a&&a.review&&a.review.state==="approved"&&a.revi
 function prog(r){if(!r)return null;if(r.done===true)return 100;return num(r.progress)}
 
 /* ---------- tính điểm & xếp loại ---------- */
-function sc(){return S.scoring||DEF_SC}
+function sc(){const c=S.scoring||DEF_SC;
+  // Thiết lập lưu trước khi có A+ thì tự bổ sung A+ (mặc định từ 120%)
+  if(!(c.grades||[]).some(g=>g.k==="A+")){const a=(c.grades||[]).find(g=>g.k==="A");c.grades=[{k:"A+",min:Math.max(120,a?a.min+1:120)}].concat(c.grades||[])}
+  return c}
+const gid=k=>String(k).replace("+","p");
 function gradeOf(s,cfg){const g=(cfg.grades||DEF_SC.grades).slice().sort((a,b)=>b.min-a.min).find(g=>s>=g.min);return g?g.k:"D"}
 function scoreOf(items,results,adj,cfg){
   cfg=cfg||sc();let tot=0,den=0;const per={};const add=cfg.mode==="sum";
@@ -252,7 +256,7 @@ function bindPayGuide(){const b=document.getElementById("pay-btn");if(b)b.onclic
   const c=document.getElementById("pay-close");if(c)c.onclick=()=>{S.showPay=false;render(true)};
   const i=document.getElementById("pay-base");if(i)i.onchange=()=>{S.baseSalary=i.value;render(true);const j=document.getElementById("pay-base");if(j)j.focus()}}
 function payBtn(){return `<button id="pay-btn" type="button">${S.showPay?"Ẩn cách tính lương":"Cách tính lương"}</button>`}
-function gradeHtml(g){return g?`<span class="grade g-${esc(g)}">${esc(g)}</span>`:"–"}
+function gradeHtml(g){return g?`<span class="grade g-${gid(g)}">${esc(g)}</span>`:"–"}
 function summarize(items,results,adj){
   const o={};TIERS.forEach(t=>o[t.k]={done:0,total:0});
   items.forEach(i=>{const r=results[i.id];const t=o[i.tier];if(!t)return;t.total++;const v=(adj&&adj[i.id]!=null)?adj[i.id]:prog(r);if(v>=100)t.done++});
@@ -579,8 +583,8 @@ function renderSetup(){
     <p class="small muted" style="margin:0">% mỗi nhóm = trung bình % các hạng mục trong nhóm (Hoàn thành = 100%). % hoàn thành KPI = cộng dồn: Must × trọng số Must + Should × trọng số Should + Could × trọng số Could. Ví dụ trọng số 100/20/10: Must đạt 90%, Should 50%, Could 100% → 90 + 10 + 10 = 110%. Thay đổi chỉ áp dụng cho các phiếu chốt sau thời điểm lưu; phiếu đã chốt giữ nguyên.</p>
     <div class="row">${TIERS.map(t=>`<label class="f">Trọng số ${t.tag} (%)<input class="sm" type="number" min="0" max="200" id="sw-${t.k}" value="${Number(c.w[t.k])||0}"></label>`).join("")}
 <span class="small muted grow" style="padding-bottom:10px">Tổng tối đa: <strong id="sw-sum">${(+c.w.must||0)+(+c.w.should||0)+(+c.w.could||0)}%</strong></span></div>
-    <div class="row">${["A","B","C"].map(k=>`<label class="f">Xếp loại ${k} từ (% KPI)<input class="sm" type="number" min="0" max="300" id="sg-${k}" value="${g(k)==null?"":g(k)}"></label>`).join("")}<span class="small muted" style="padding-bottom:10px">Dưới mức C là D.</span></div>
-    <div class="row">${["A","B","C","D"].map(k=>`<label class="f">% lương khi đạt ${k}<input class="sm" type="number" min="0" max="300" id="sp-${k}" value="${payOf(k,c)}"></label>`).join("")}</div>
+    <div class="row">${["A+","A","B","C"].map(k=>`<label class="f">Xếp loại ${k} từ (% KPI)<input class="sm" type="number" min="0" max="300" id="sg-${gid(k)}" value="${g(k)==null?"":g(k)}"></label>`).join("")}<span class="small muted" style="padding-bottom:10px">Dưới mức C là D.</span></div>
+    <div class="row">${["A+","A","B","C","D"].map(k=>`<label class="f">% lương khi đạt ${k}<input class="sm" type="number" min="0" max="300" id="sp-${gid(k)}" value="${payOf(k,c)}"></label>`).join("")}</div>
     <div class="row between center"><span class="small muted" id="sc-msg"></span><button class="pri" type="submit">Lưu cách tính</button></div>
   </form>`;
   document.getElementById("dp-add").onsubmit=async e=>{e.preventDefault();const n=document.getElementById("dp-name").value.trim();if(!n)return;try{await S.db.collection("msc_departments").add({name:n,managerIds:[],createdAt:now()});toast("Đã thêm phòng ban "+n)}catch(err){writeErr(err)}};
@@ -599,11 +603,11 @@ function renderSetup(){
   document.getElementById("sc-form").onsubmit=async e=>{e.preventDefault();
     const w={};TIERS.forEach(t=>w[t.k]=Math.max(0,Math.min(200,num(document.getElementById("sw-"+t.k).value)||0)));
     const sum=w.must+w.should+w.could;if(!w.must)return toast("Trọng số Must phải lớn hơn 0.");
-    const A=num(document.getElementById("sg-A").value),B=num(document.getElementById("sg-B").value),C=num(document.getElementById("sg-C").value);
-    if([A,B,C].some(x=>x==null||x<0)||!(A>B&&B>C))return toast("Ngưỡng xếp loại phải theo thứ tự A > B > C.");
-    if(A>sum)return toast("Ngưỡng A ("+A+"%) đang cao hơn mức tối đa có thể đạt ("+sum+"%).");
-    const pay={};for(const k of ["A","B","C","D"]){const v=num(document.getElementById("sp-"+k).value);if(v==null||v<0)return toast("Nhập % lương cho xếp loại "+k+".");pay[k]=v}
-    try{await S.db.doc("msc_settings/scoring").set({mode:"sum",w,pay,grades:[{k:"A",min:A},{k:"B",min:B},{k:"C",min:C},{k:"D",min:0}],updatedAt:now(),by:S.me});toast("Đã lưu cách tính điểm")}catch(err){writeErr(err)}};
+    const AP=num(document.getElementById("sg-Ap").value),A=num(document.getElementById("sg-A").value),B=num(document.getElementById("sg-B").value),C=num(document.getElementById("sg-C").value);
+    if([AP,A,B,C].some(x=>x==null||x<0)||!(AP>A&&A>B&&B>C))return toast("Ngưỡng xếp loại phải theo thứ tự A+ > A > B > C.");
+    if(AP>sum)return toast("Ngưỡng A+ ("+AP+"%) đang cao hơn mức tối đa có thể đạt ("+sum+"%).");
+    const pay={};for(const k of ["A+","A","B","C","D"]){const v=num(document.getElementById("sp-"+gid(k)).value);if(v==null||v<0)return toast("Nhập % lương cho xếp loại "+k+".");pay[k]=v}
+    try{await S.db.doc("msc_settings/scoring").set({mode:"sum",w,pay,grades:[{k:"A+",min:AP},{k:"A",min:A},{k:"B",min:B},{k:"C",min:C},{k:"D",min:0}],updatedAt:now(),by:S.me});toast("Đã lưu cách tính điểm")}catch(err){writeErr(err)}};
 }
 
 /* ---------- lỗi ghi ---------- */
