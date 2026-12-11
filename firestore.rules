@@ -8,6 +8,11 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
     }
+    // Quyền "Chỉ xem": tài khoản đang hoạt động có role = 'viewer' — xem được tất cả, không ghi được gì
+    function isViewer() {
+      return isActive() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'viewer';
+    }
+    function canSee() { return isAdmin() || isViewer(); }
     function bootstrapOpen() { return !exists(/databases/$(database)/documents/meta/bootstrap); }
     function freshTime() {
       return request.resource.data.updatedAt is int
@@ -33,10 +38,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     match /secure/{docId} {
-      allow read, write: if isAdmin();
+      allow read: if canSee();
+      allow write: if isAdmin();
     }
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if signedIn() && (request.auth.uid == uid || canSee());
       allow write: if isAdmin();
       allow create: if signedIn() && request.auth.uid == uid && bootstrapOpen()
         && existsAfter(/databases/$(database)/documents/meta/bootstrap);
@@ -44,29 +50,31 @@ service cloud.firestore {
 
     // Trạng thái hiện tại của từng nhân viên
     match /att/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if signedIn() && (request.auth.uid == uid || canSee());
       allow write: if isAdmin();
-      allow create: if signedIn() && request.auth.uid == uid && isActive() && freshTime()
+      allow create: if signedIn() && request.auth.uid == uid && isActive() && !isViewer() && freshTime()
         && !('lastCheck' in request.resource.data);
-      allow update: if signedIn() && request.auth.uid == uid && isActive() && freshTime()
+      allow update: if signedIn() && request.auth.uid == uid && isActive() && !isViewer() && freshTime()
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastCheck']);
 
       // Ngày công
       match /days/{day} {
-        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow read: if signedIn() && (request.auth.uid == uid || canSee());
         allow write: if isAdmin();
-        allow create, update: if signedIn() && request.auth.uid == uid && isActive() && freshTime()
+        allow create, update: if signedIn() && request.auth.uid == uid && isActive() && !isViewer() && freshTime()
           && request.resource.data.date == day;
       }
     }
 
     // ================= ĐÁNH GIÁ THÁNG (Must · Should · Could) =================
     function mscOk() { return isAdmin() || isActive(); }
+    // Được ghi (lập kế hoạch, tự đánh giá, duyệt): quản trị hoặc nhân viên — không gồm "Chỉ xem"
+    function mscStaff() { return isAdmin() || (isActive() && !isViewer()); }
     function mscMemberDoc(uid) { return /databases/$(database)/documents/msc_members/$(uid); }
     function mscDeptDoc(id) { return /databases/$(database)/documents/msc_departments/$(id); }
     // Người đang đăng nhập là quản lý duyệt của phòng ban mà uid thuộc về (không phải chính mình)
     function mscManages(uid) {
-      return mscOk() && request.auth.uid != uid
+      return mscStaff() && request.auth.uid != uid
         && exists(mscMemberDoc(uid))
         && exists(mscDeptDoc(get(mscMemberDoc(uid)).data.deptId))
         && request.auth.uid in get(mscDeptDoc(get(mscMemberDoc(uid)).data.deptId)).data.get('managerIds', []);
@@ -97,17 +105,17 @@ service cloud.firestore {
     match /msc_members/{uid} {
       allow read: if mscOk();
       // Nhân viên tự tham gia phòng ban 1 lần; sau đó chỉ quản lý (admin) đổi được phòng ban
-      allow create: if isAdmin() || (mscOk() && request.auth.uid == uid
+      allow create: if isAdmin() || (mscStaff() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['deptId', 'title', 'name', 'email', 'joinedAt'])
         && exists(mscDeptDoc(request.resource.data.deptId)));
-      allow update: if isAdmin() || (mscOk() && request.auth.uid == uid
+      allow update: if isAdmin() || (mscStaff() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'name']));
       allow delete: if isAdmin();
     }
     // Kế hoạch & tự đánh giá của nhân viên
     match /msc_plans/{uid}/months/{p} {
-      allow read: if (mscOk() && request.auth.uid == uid) || mscManages(uid) || isAdmin();
-      allow create, update: if mscOk() && request.auth.uid == uid
+      allow read: if (mscOk() && request.auth.uid == uid) || mscManages(uid) || canSee();
+      allow create, update: if mscStaff() && request.auth.uid == uid
         && request.resource.data.uid == uid
         && (!mscSentLocked(uid, p, 'planStatus', 'planRev', 'plan') || mscSame(['items', 'planStatus', 'planRev', 'planSubmittedAt']))
         && (!mscSentLocked(uid, p, 'reviewStatus', 'reviewRev', 'review') || mscSame(['review', 'selfComment', 'reviewStatus', 'reviewRev', 'reviewSubmittedAt']))
@@ -119,7 +127,7 @@ service cloud.firestore {
     }
     // Quyết định duyệt — quản lý phòng ban (không tự duyệt cho mình) hoặc quản trị (được duyệt cả phiếu của mình)
     match /msc_approvals/{uid}/months/{p} {
-      allow read: if (mscOk() && request.auth.uid == uid) || mscManages(uid) || isAdmin();
+      allow read: if (mscOk() && request.auth.uid == uid) || mscManages(uid) || canSee();
       allow write: if isAdmin() || mscManages(uid);
     }
   }

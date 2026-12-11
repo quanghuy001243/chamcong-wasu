@@ -28,7 +28,7 @@ function secondaryAuth() {
 // ---------- trạng thái ----------
 const S = {
   phase: 'loading', // loading | login | setup | app | inactive
-  me: null, email: '', isAdmin: false, profile: null,
+  me: null, email: '', isAdmin: false, isViewer: false, canSee: false, profile: null, adminIds: new Set(),
   config: { name: 'WASU', start: '08:30', end: '17:30', grace: 10, method: 'gps', loc: null, radius: 20 },
   presence: null, today: null, todayKey: dayKey(Date.now()),
   secret: null, secretLoaded: false,
@@ -58,7 +58,7 @@ function clearSubs() {
 }
 onAuthStateChanged(auth, async u => {
   clearSubs();
-  Object.assign(S, { me: null, isAdmin: false, profile: null, presence: null, today: null, secret: null, secretLoaded: false, att: [], attLoaded: false, users: [], usersLoaded: false });
+  Object.assign(S, { me: null, isAdmin: false, isViewer: false, canSee: false, adminIds: new Set(), profile: null, presence: null, today: null, secret: null, secretLoaded: false, att: [], attLoaded: false, users: [], usersLoaded: false });
   S.history = { month: monthNow(), rows: null, loading: false };
   S.report = { month: monthNow(), data: null, loading: false, open: null };
   if (!u) {
@@ -74,6 +74,7 @@ onAuthStateChanged(auth, async u => {
     S.isAdmin = a.exists();
     S.profile = p.exists() ? p.data() : null;
   } catch (e) { S.isAdmin = false; S.profile = null; }
+  setRoleFlags();
   if (!S.isAdmin && (!S.profile || S.profile.active !== true)) { S.phase = 'inactive'; render(); return; }
   S.phase = 'app';
   startSubs();
@@ -81,6 +82,13 @@ onAuthStateChanged(auth, async u => {
   render();
 });
 
+// ---------- phân quyền: admin (toàn quyền) · viewer (chỉ xem) · staff (nhân viên) ----------
+const ROLES = { admin: 'Quản trị', viewer: 'Chỉ xem', staff: 'Nhân viên' };
+function setRoleFlags() {
+  S.isViewer = !S.isAdmin && !!S.profile && S.profile.active === true && S.profile.role === 'viewer';
+  S.canSee = S.isAdmin || S.isViewer;
+}
+const roleOf = u => (S.adminIds.has(u.id) || u.role === 'admin') ? 'admin' : (u.role === 'viewer' ? 'viewer' : 'staff');
 function startSubs() {
   subs.push(onSnapshot(doc(fs, 'config/office'), s => {
     if (s.exists()) S.config = Object.assign({}, S.config, s.data());
@@ -88,7 +96,9 @@ function startSubs() {
   }, () => {}));
   subs.push(onSnapshot(doc(fs, `users/${S.me}`), s => {
     S.profile = s.exists() ? s.data() : S.profile;
+    const was = S.isViewer; setRoleFlags();
     if (!S.isAdmin && S.profile && S.profile.active !== true) { S.phase = 'inactive'; clearSubs(); }
+    else if (was !== S.isViewer) { location.reload(); return; }
     render();
   }, () => {}));
   subs.push(onSnapshot(doc(fs, `att/${S.me}`), s => {
@@ -97,6 +107,12 @@ function startSubs() {
   }, () => {}));
   subscribeToday();
   if (S.isAdmin) {
+    subs.push(onSnapshot(collection(fs, 'admins'), q => {
+      S.adminIds = new Set(q.docs.map(d => d.id));
+      syncAdminRoles(); render();
+    }, () => {}));
+  }
+  if (S.canSee) {
     subs.push(onSnapshot(doc(fs, 'secure/kiosk'), s => {
       S.secret = s.exists() ? (s.data().secret || null) : null;
       S.secretLoaded = true;
@@ -110,7 +126,7 @@ function startSubs() {
     subs.push(onSnapshot(collection(fs, 'users'), q => {
       S.users = q.docs.map(d => Object.assign({ id: d.id }, d.data()));
       S.usersLoaded = true;
-      render();
+      syncAdminRoles(); render();
     }, () => { S.usersLoaded = true; render(); }));
   }
 }
@@ -124,6 +140,17 @@ function subscribeToday() {
   }, () => {});
 }
 
+// Ghi role 'admin' vào hồ sơ của các tài khoản quản trị (để người chỉ xem thấy đúng quyền)
+const roleSynced = new Set();
+async function syncAdminRoles() {
+  if (!S.isAdmin || !S.usersLoaded) return;
+  for (const u of S.users) {
+    if (S.adminIds.has(u.id) && u.role !== 'admin' && !roleSynced.has(u.id)) {
+      roleSynced.add(u.id);
+      try { await updateDoc(doc(fs, `users/${u.id}`), { role: 'admin' }); } catch {}
+    }
+  }
+}
 // Máy quản lý tự đối chiếu mã của lượt chấm mới nhất và báo lại cho nhân viên
 async function verifyPending() {
   if (!S.isAdmin || !S.secret) return;
@@ -145,7 +172,9 @@ const VIEWS = ['home', 'history', 'live', 'report', 'staff', 'kiosk', 'settings'
 const ADMIN_ONLY = ['live', 'report', 'staff', 'kiosk', 'settings'];
 function route(first) {
   const h = (location.hash || '').replace('#', '');
-  S.view = VIEWS.includes(h) && (S.isAdmin || !ADMIN_ONLY.includes(h)) ? h : 'home';
+  const ok = VIEWS.includes(h) && (h === 'kiosk' ? S.isAdmin : (S.canSee || !ADMIN_ONLY.includes(h)));
+  S.view = ok ? h : 'home';
+  if (S.isViewer && (S.view === 'home' || S.view === 'history')) S.view = 'live'; // chỉ xem: không chấm công
   if (first !== true) { render(); window.scrollTo(0, 0); }
 }
 window.addEventListener('hashchange', () => route());
@@ -308,11 +337,12 @@ const IC = {
 const LABEL = { home: 'Chấm công', history: 'Lịch sử', live: 'Trực tiếp', report: 'Báo cáo', staff: 'Nhân viên', kiosk: 'Màn hình mã', danhgia: 'Đánh giá M.S.C', settings: 'Cài đặt' };
 
 function navHTML() {
-  const list = S.isAdmin ? ['home', 'live', 'report', 'danhgia', 'staff', ...(usesCode() ? ['kiosk'] : []), 'settings'] : ['home', 'history', 'danhgia'];
+  const list = S.isAdmin ? ['home', 'live', 'report', 'danhgia', 'staff', ...(usesCode() ? ['kiosk'] : []), 'settings']
+    : S.isViewer ? ['live', 'report', 'danhgia', 'staff', 'settings'] : ['home', 'history', 'danhgia'];
   return `<nav class="tabs"><div class="in">${list.map(v => `<a href="${v === 'danhgia' ? 'danh-gia.html' : '#' + v}" class="${S.view === v ? 'on' : ''}">${IC[v]}<span>${LABEL[v]}</span></a>`).join('')}</div></nav>`;
 }
 function topHTML() {
-  const who = S.me ? `<div style="display:flex;align-items:center;gap:8px">${S.isAdmin ? '<span class="pill blue">Quản lý</span>' : ''}<button class="btn small" data-logout>Đăng xuất</button></div>` : '';
+  const who = S.me ? `<div style="display:flex;align-items:center;gap:8px">${S.isAdmin ? '<span class="pill blue">Quản trị</span>' : S.isViewer ? '<span class="pill gray">Chỉ xem</span>' : ''}<button class="btn small" data-logout>Đăng xuất</button></div>` : '';
   return `<div class="top"><div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5BD39A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
   <div><b>Văn phòng WASU</b><small>Chấm công${S.me ? ' · ' + esc(nameOf(S.me)) : ''}</small></div></div>${who}</div>`;
 }
@@ -329,13 +359,13 @@ function render() {
   }
   if (S.view === 'kiosk' && S.isAdmin) { app.innerHTML = kioskHTML() + navHTML(); bindView(); tick(); return; }
   let body;
-  if (S.view === 'live' && S.isAdmin) body = liveHTML();
-  else if (S.view === 'report' && S.isAdmin) body = reportHTML();
-  else if (S.view === 'staff' && S.isAdmin) body = staffHTML();
-  else if (S.view === 'settings' && S.isAdmin) body = settingsHTML();
+  if (S.view === 'live' && S.canSee) body = liveHTML();
+  else if (S.view === 'report' && S.canSee) body = reportHTML();
+  else if (S.view === 'staff' && S.canSee) body = staffHTML();
+  else if (S.view === 'settings' && S.canSee) body = settingsHTML();
   else if (S.view === 'history') body = historyHTML();
   else body = homeHTML();
-  const wide = ['live', 'report', 'staff'].includes(S.view) && S.isAdmin;
+  const wide = ['live', 'report', 'staff'].includes(S.view) && S.canSee;
   const active = document.activeElement;
   if (active && active.closest && active.closest('#app form') && (active.tagName === 'INPUT' || active.tagName === 'SELECT')) return; // không vẽ lại khi đang gõ
   app.innerHTML = `<div class="wrap ${wide ? 'wide' : ''}">${topHTML()}${body}</div>${navHTML()}`;
@@ -408,7 +438,7 @@ function bindAuthForms() {
       const b = writeBatch(fs);
       b.set(doc(fs, `admins/${uid}`), { createdAt: now });
       b.set(doc(fs, 'meta/bootstrap'), { by: uid, at: now });
-      b.set(doc(fs, `users/${uid}`), { name, email, active: true, createdAt: now });
+      b.set(doc(fs, `users/${uid}`), { name, email, active: true, role: 'admin', createdAt: now });
       await b.commit();
       location.reload();
     } catch (err) { document.getElementById('authErr').textContent = authErr(err); btn.disabled = false; btn.textContent = 'Tạo tài khoản quản lý'; }
@@ -667,23 +697,45 @@ function verifyDay(d) {
 function staffHTML() {
   if (!S.usersLoaded) return `<div class="skel">Đang tải…</div>`;
   const list = S.users.filter(u => !u.removed).sort((a, b) => (b.active === true) - (a.active === true) || (a.name || '').localeCompare(b.name || '', 'vi'));
-  let h = `<div class="split"><form class="card" id="addUserForm"><h3>Thêm nhân viên</h3>
+  const roleOpts = sel => Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v}</option>`).join('');
+  const rolePill = r => r === 'admin' ? '<span class="pill blue">Quản trị</span>' : r === 'viewer' ? '<span class="pill gray">Chỉ xem</span>' : '<span class="pill green" style="background:#EEF4F0">Nhân viên</span>';
+  let h = `<div class="split">`;
+  if (S.isAdmin) h += `<form class="card" id="addUserForm"><h3>Thêm nhân viên</h3>
     <label class="f">Họ tên</label><input class="inp" name="name" required maxlength="60" placeholder="Nguyễn Văn A">
     <label class="f">Email đăng nhập</label><input class="inp" type="email" name="email" required placeholder="ten@gmail.com">
     <label class="f">Mật khẩu ban đầu (ít nhất 6 ký tự)</label><input class="inp" name="password" minlength="6" required autocomplete="new-password">
+    <label class="f">Quyền</label><select class="inp" name="role">${roleOpts('staff')}</select>
+    <div class="muted" style="font-size:12.5px;margin:8px 0 0;line-height:1.55">
+      <b>Quản trị:</b> toàn quyền (thêm/khóa/xóa nhân viên, cài đặt, duyệt và chốt đánh giá).<br>
+      <b>Chỉ xem:</b> xem được tất cả (trực tiếp, báo cáo, nhân viên, cài đặt, đánh giá cả phòng) nhưng không sửa được gì, không chấm công.<br>
+      <b>Nhân viên:</b> chấm công, xem lịch sử của mình, lập kế hoạch và tự đánh giá M.S.C.</div>
     <p class="muted" style="font-size:12.5px;margin:8px 0 0">Gửi email + mật khẩu này cho nhân viên. Họ có thể đổi mật khẩu bằng nút "Quên mật khẩu" ở màn hình đăng nhập.</p>
     <div id="addErr" style="color:var(--red);font-size:13px;min-height:18px;margin:8px 2px 0"></div>
-    <button class="btn primary" style="width:100%;padding:12px;margin-top:6px" type="submit">Tạo tài khoản</button></form>
-    <div class="card"><h3>Danh sách (${list.filter(u => u.active).length} đang hoạt động)</h3><div class="tscroll"><table><thead><tr><th>Nhân viên</th><th>Trạng thái</th><th></th></tr></thead><tbody>`;
-  if (!list.length) h += `<tr><td colspan="3" class="muted">Chưa có nhân viên.</td></tr>`;
+    <button class="btn primary" style="width:100%;padding:12px;margin-top:6px" type="submit">Tạo tài khoản</button></form>`;
+  else h += `<div class="card"><h3>Chế độ chỉ xem</h3><p class="ink2" style="margin:0;font-size:14px">Bạn xem được danh sách nhân viên nhưng không thêm, khóa, xóa hay đổi quyền được. Liên hệ quản trị nếu cần thay đổi.</p></div>`;
+  h += `<div class="card"><h3>Danh sách (${list.filter(u => u.active).length} đang hoạt động)</h3><div class="tscroll"><table><thead><tr><th>Nhân viên</th><th>Quyền</th><th>Trạng thái</th>${S.isAdmin ? '<th></th>' : ''}</tr></thead><tbody>`;
+  if (!list.length) h += `<tr><td colspan="4" class="muted">Chưa có nhân viên.</td></tr>`;
   list.forEach(u => {
-    const admin = u.id === S.me;
-    h += `<tr><td><div class="emp"><div class="av">${esc(initials(u.name))}</div><div><b>${esc(u.name || '—')}</b><div class="muted" style="font-size:12px">${esc(u.email || '')}</div></div></div></td>
+    const me = u.id === S.me, r = roleOf(u);
+    h += `<tr><td><div class="emp"><div class="av">${esc(initials(u.name))}</div><div><b>${esc(u.name || '—')}</b>${me ? ' <span class="pill blue">Bạn</span>' : ''}<div class="muted" style="font-size:12px">${esc(u.email || '')}</div></div></div></td>
+      <td>${S.isAdmin && !me ? `<select class="inp" style="width:auto;padding:5px 8px;font-size:13px" data-role="${esc(u.id)}">${roleOpts(r)}</select>` : rolePill(r)}</td>
       <td>${u.active ? '<span class="pill green">Hoạt động</span>' : '<span class="pill gray">Đã khóa</span>'}</td>
-      <td style="white-space:nowrap">${admin ? '<span class="pill blue">Bạn</span>' : `<button class="btn small" data-toggle="${esc(u.id)}">${u.active ? 'Khóa' : 'Mở khóa'}</button> <button class="btn small" style="color:var(--red)" data-remove="${esc(u.id)}">Xóa</button>`}
-      ${u.email ? `<button class="btn small" data-reset="${esc(u.email)}">Gửi đặt lại MK</button>` : ''}</td></tr>`;
+      ${S.isAdmin ? `<td style="white-space:nowrap">${me ? '' : `<button class="btn small" data-toggle="${esc(u.id)}">${u.active ? 'Khóa' : 'Mở khóa'}</button> <button class="btn small" style="color:var(--red)" data-remove="${esc(u.id)}">Xóa</button>`}
+      ${u.email ? `<button class="btn small" data-reset="${esc(u.email)}">Gửi đặt lại MK</button>` : ''}</td>` : ''}</tr>`;
   });
   return h + `</tbody></table></div></div></div>`;
+}
+// Đổi quyền: quản trị = có hồ sơ admins/{uid}; chỉ xem/nhân viên = role trong users/{uid}
+async function setRole(id, role) {
+  const u = userOf(id); if (!u || id === S.me) return;
+  try {
+    const b = writeBatch(fs);
+    b.update(doc(fs, `users/${id}`), { role });
+    if (role === 'admin' && u.active) b.set(doc(fs, `admins/${id}`), { createdAt: Date.now(), by: S.me });
+    if (role !== 'admin') b.delete(doc(fs, `admins/${id}`));
+    await b.commit();
+    toast(`Đã đổi quyền ${u.name || ''} thành ${ROLES[role]}`);
+  } catch (e) { toast('Không đổi được quyền', true); render(); }
 }
 function openRemoveModal(id) {
   const u = userOf(id); if (!u) return;
@@ -705,8 +757,10 @@ async function removeUser(id, full) {
       for (const d of days.docs) await deleteDoc(d.ref);
       await deleteDoc(doc(fs, `att/${id}`));
       await deleteDoc(doc(fs, `users/${id}`));
+      try { await deleteDoc(doc(fs, `admins/${id}`)); } catch {}
     } else {
       await updateDoc(doc(fs, `users/${id}`), { active: false, removed: true, removedAt: Date.now() });
+      try { await deleteDoc(doc(fs, `admins/${id}`)); } catch {}
     }
     closeModal(); S.report.data = null;
     toast(full ? `Đã xóa hẳn ${name} và dữ liệu chấm công` : `Đã xóa ${name} khỏi danh sách`);
@@ -718,14 +772,18 @@ async function removeUser(id, full) {
 async function addUser(form) {
   const fd = new FormData(form), btn = form.querySelector('button[type=submit]'), err = document.getElementById('addErr');
   const name = String(fd.get('name')).trim(), email = String(fd.get('email')).trim().toLowerCase(), pw = String(fd.get('password'));
+  const role = ROLES[fd.get('role')] ? String(fd.get('role')) : 'staff';
   btn.disabled = true; btn.textContent = 'Đang tạo…'; err.textContent = '';
   try {
     const sa = secondaryAuth();
     const cred = await createUserWithEmailAndPassword(sa, email, pw);
     const uid = cred.user.uid;
     await signOut(sa);
-    await setDoc(doc(fs, `users/${uid}`), { name, email, active: true, createdAt: Date.now() });
-    form.reset(); toast(`Đã tạo tài khoản cho ${name}`);
+    const b = writeBatch(fs);
+    b.set(doc(fs, `users/${uid}`), { name, email, active: true, role, createdAt: Date.now() });
+    if (role === 'admin') b.set(doc(fs, `admins/${uid}`), { createdAt: Date.now(), by: S.me });
+    await b.commit();
+    form.reset(); toast(`Đã tạo tài khoản ${ROLES[role]} cho ${name}`);
   } catch (e) { err.textContent = authErr(e); }
   btn.disabled = false; btn.textContent = 'Tạo tài khoản';
 }
@@ -758,7 +816,8 @@ async function makeSecret() {
 // ---------- quản lý: cài đặt ----------
 function settingsHTML() {
   const c = S.config;
-  return `<form class="card" id="cfgForm"><h3>Cài đặt</h3>
+  const ro = !S.isAdmin;
+  return `${ro ? '<div class="notice blue">Chế độ chỉ xem — bạn xem được cài đặt nhưng không sửa được.</div>' : ''}<form class="card" id="cfgForm"><fieldset ${ro ? 'disabled' : ''} style="border:0;padding:0;margin:0;min-width:0"><h3>Cài đặt</h3>
     <label class="f">Tên hiển thị</label><input class="inp" name="name" value="${esc(c.name)}" maxlength="60" required>
     <div class="grid2"><div><label class="f">Giờ bắt đầu</label><input class="inp" type="time" name="start" value="${esc(c.start)}" required></div>
     <div><label class="f">Giờ kết thúc</label><input class="inp" type="time" name="end" value="${esc(c.end)}" required></div></div>
@@ -777,7 +836,7 @@ function settingsHTML() {
     </div>
     <label class="f">Bán kính cho phép (mét)</label><input class="inp" type="number" name="radius" min="10" max="1000" value="${Number(c.radius) || 20}">
     <p class="muted" style="font-size:12.5px;margin:6px 0 0">GPS điện thoại trong nhà thường lệch 10–40 m; app cộng thêm tối đa 30 m theo sai số GPS. Nếu nhân viên hay bị báo "chưa ở quán" dù đang ở quán, hãy tăng bán kính lên 50 m.</p>
-    <button class="btn primary" style="margin-top:16px;width:100%;padding:12px" type="submit">Lưu cài đặt</button></form>
+    ${ro ? '' : '<button class="btn primary" style="margin-top:16px;width:100%;padding:12px" type="submit">Lưu cài đặt</button>'}</fieldset></form>
     <div class="card"><h3>Hướng dẫn triển khai</h3><ol class="ink2" style="margin:0;padding-left:20px;font-size:14px">
       <li style="margin-bottom:6px">Chế độ GPS: nhập vị trí quán ở trên (hoặc đứng tại quán bấm "Lấy vị trí tôi đang đứng"). Nếu dùng mã: mở tab <b>Màn hình mã</b> trên máy tính bảng/TV tại quán.</li>
       <li style="margin-bottom:6px">Vào tab <b>Nhân viên</b> tạo tài khoản cho từng người, gửi họ email + mật khẩu và đường link app.</li>
@@ -814,6 +873,7 @@ function bindView() {
   const f = document.getElementById('cfgForm');
   if (f) f.onsubmit = async e => {
     e.preventDefault();
+    if (!S.isAdmin) return;
     const fd = new FormData(f);
     const locText = String(fd.get('loc') || '').trim();
     const loc = locText ? parseLoc(locText) : null;
@@ -836,9 +896,16 @@ function bindView() {
   document.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => openRemoveModal(b.dataset.remove));
   document.querySelectorAll('[data-toggle]').forEach(b => b.onclick = async () => {
     const u = userOf(b.dataset.toggle); if (!u) return;
-    try { await updateDoc(doc(fs, `users/${u.id}`), { active: !u.active }); toast(u.active ? `Đã khóa ${u.name}` : `Đã mở khóa ${u.name}`); }
+    try {
+      const b = writeBatch(fs), r = roleOf(u);
+      b.update(doc(fs, `users/${u.id}`), { active: !u.active });
+      // Khóa tài khoản quản trị thì gỡ quyền quản trị; mở khóa thì trả lại
+      if (r === 'admin') { if (u.active) b.delete(doc(fs, `admins/${u.id}`)); else b.set(doc(fs, `admins/${u.id}`), { createdAt: Date.now(), by: S.me }); }
+      await b.commit(); toast(u.active ? `Đã khóa ${u.name}` : `Đã mở khóa ${u.name}`);
+    }
     catch { toast('Không cập nhật được', true); }
   });
+  document.querySelectorAll('[data-role]').forEach(sel => sel.onchange = () => setRole(sel.dataset.role, sel.value));
   document.querySelectorAll('[data-reset]').forEach(b => b.onclick = async () => {
     try { await sendPasswordResetEmail(auth, b.dataset.reset); toast(`Đã gửi email đặt lại mật khẩu tới ${b.dataset.reset}`); }
     catch (e) { toast(authErr(e), true); }

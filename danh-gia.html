@@ -272,14 +272,14 @@ function summaryHtml(items,results,adj,final,labelScore){
 
 /* ---------- vai trò ---------- */
 function myDeptsManaged(){return Object.entries(S.depts).filter(([,d])=>(d.managerIds||[]).includes(S.me)).map(([id])=>id)}
-function isManager(){return S.isAdmin||myDeptsManaged().length>0}
+function isManager(){return S.isAdmin||S.isViewer||myDeptsManaged().length>0}
 function managesUid(uid){const m=S.members[uid];return !!(m&&S.depts[m.deptId]&&(S.depts[m.deptId].managerIds||[]).includes(S.me))}
-function scopeUids(){const mine=myDeptsManaged();return Object.entries(S.members).filter(([uid,m])=>S.isAdmin||(uid!==S.me&&mine.includes(m.deptId))).map(([uid])=>uid)}
+function scopeUids(){const mine=myDeptsManaged();return Object.entries(S.members).filter(([uid,m])=>S.isAdmin||S.isViewer||(uid!==S.me&&mine.includes(m.deptId))).map(([uid])=>uid)}
 function deptName(id){return(S.depts[id]&&S.depts[id].name)||"Chưa có phòng ban"}
 
 /* ---------- điều hướng ---------- */
-function view(){const h=location.hash.slice(1);const ok=allowedViews().map(v=>v[0]);return ok.includes(h)?h:"cua-toi"}
-function allowedViews(){return VIEWS.filter(([k])=>k==="cua-toi"||(k==="thiet-lap"?S.isAdmin:isManager()))}
+function view(){const h=location.hash.slice(1);const ok=allowedViews().map(v=>v[0]);return ok.includes(h)?h:(S.isViewer?"phong-ban":"cua-toi")}
+function allowedViews(){return VIEWS.filter(([k])=>k==="cua-toi"?!S.isViewer:(k==="thiet-lap"?(S.isAdmin||S.isViewer):isManager()))}
 window.addEventListener("hashchange",()=>{S.detail=null;render(true);maybeLoadTeam()});
 app.addEventListener("focusout",()=>{if(S.pendingRender)setTimeout(()=>{if(S.pendingRender)render()},0)});
 function pendingCount(){let c=0;scopeUids().forEach(uid=>[S.teamPeriod,prevMonth(S.teamPeriod)].forEach(p=>{const e=S.team[uid+"__"+p];if(e){const st=stateOf(e.p,e.a);if(st==="plan_pending"||st==="review_pending")c++}}));return c}
@@ -288,7 +288,7 @@ function renderNav(v){
   if(!S.authUser||!S.allowed){nav.innerHTML="";who.innerHTML=`<a class="back" href="./">← Chấm công</a>`;return}
   const pc=pendingCount();
   nav.innerHTML=allowedViews().map(([k,t])=>`<a href="#${k}"${k===v?' aria-current="page"':""}>${t}${k==="cho-duyet"&&pc?`<span class="badge">${pc}</span>`:""}</a>`).join("");
-  who.innerHTML=`<span>${esc(myName())}${S.isAdmin?" · Quản lý":""}</span><a class="back" href="./">← Chấm công</a><button class="ghost" id="logout">Đăng xuất</button>`;
+  who.innerHTML=`<span>${esc(myName())}${S.isAdmin?" · Quản trị":S.isViewer?" · Chỉ xem":""}</span><a class="back" href="./">← Chấm công</a><button class="ghost" id="logout">Đăng xuất</button>`;
   bindLogout();
 }
 function bindLogout(){const b=document.getElementById("logout");if(b)b.onclick=async()=>{await S.auth.signOut();location.replace("./")}}
@@ -535,7 +535,7 @@ function renderDetail(){
     <p class="formula" style="margin:0">Cách tính: % mỗi nhóm = trung bình % các hạng mục trong nhóm; % hoàn thành KPI = Must × ${sc().w.must}% + Should × ${sc().w.should}% + Could × ${sc().w.could}% (cộng dồn, tối đa ${(+sc().w.must||0)+(+sc().w.should||0)+(+sc().w.could||0)}%; nhóm không lập kế hoạch tính 0). Xếp loại: ${(sc().grades||[]).filter(g=>g.min>0).map(g=>esc(g.k)+" ≥ "+g.min+"%").join(", ")}, còn lại D.</p>`:""}
     <label class="f">${actions==="review"?"Nhận xét cho nhân viên":"Ghi chú"} (bắt buộc khi trả lại)<textarea id="d-comment" maxlength="2000"></textarea></label>
     <div class="row"><button class="ok" id="d-ok">${actions==="plan"?"Duyệt kế hoạch":"Duyệt & chốt % KPI"}</button><button class="danger" id="d-no">Trả lại để sửa</button></div></div>`:""}
-  ${actions&&!canAct?`<div class="note">${uid===S.me?"Bạn không tự duyệt yêu cầu của chính mình.":"Bạn không phải người duyệt của phòng ban này."}</div>`:""}
+  ${actions&&!canAct?`<div class="note">${uid===S.me?"Bạn không tự duyệt yêu cầu của chính mình.":(S.isViewer?"Chế độ chỉ xem — bạn không duyệt được.":"Bạn không phải người duyệt của phòng ban này.")}</div>`:""}
   ${reopen?`<div class="row"><button class="danger" id="d-reopen">${cl("ro",st==="done"?"Mở lại phần tự đánh giá":"Mở lại kế hoạch để nhân viên sửa","Bấm lần nữa để mở lại")}</button></div>`:""}`;
   document.getElementById("back").onclick=()=>{S.detail=null;render(true)};
   if(actions==="review"&&canAct){app.querySelectorAll("[data-adj]").forEach(el=>el.oninput=()=>{let v=num(el.value);if(v!=null)v=Math.max(0,Math.min(100,v));if(v==null)delete S.adj[el.dataset.adj];else S.adj[el.dataset.adj]=v;const d=document.getElementById("d-sum");if(d)d.innerHTML=summaryHtml(its,p.review||{},S.adj,null,"% KPI sẽ chốt")})}
@@ -617,6 +617,8 @@ function renderSetup(){
     if(AP>sum)return toast("Ngưỡng A+ ("+AP+"%) đang cao hơn mức tối đa có thể đạt ("+sum+"%).");
     const pay={};for(const k of ["A+","A","B","C","D"]){const v=num(document.getElementById("sp-"+gid(k)).value);if(v==null||v<0)return toast("Nhập % lương cho xếp loại "+k+".");pay[k]=v}
     try{await S.db.doc("msc_settings/scoring").set({mode:"sum",w,pay,grades:[{k:"A+",min:AP},{k:"A",min:A},{k:"B",min:B},{k:"C",min:C},{k:"D",min:0}],updatedAt:now(),by:S.me});toast("Đã lưu cách tính điểm")}catch(err){writeErr(err)}};
+  if(!S.isAdmin){app.querySelectorAll("input,select,textarea,button").forEach(x=>{if(!["pay-btn","pay-close","pay-base"].includes(x.id))x.disabled=true});
+    app.insertAdjacentHTML("afterbegin",`<div class="note">Chế độ chỉ xem — bạn xem được thiết lập nhưng không sửa được.</div>`)}
 }
 
 /* ---------- lỗi ghi ---------- */
@@ -642,6 +644,7 @@ async function checkAccess(){
   try{const[a,p]=await Promise.all([S.db.doc("admins/"+S.me).get(),S.db.doc("users/"+S.me).get()]);S.isAdmin=a.exists;S.profile=p.exists?p.data():null}
   catch(e){console.error(e);S.isAdmin=false;S.profile=null}
   S.allowed=S.isAdmin||!!(S.profile&&S.profile.active===true);
+  S.isViewer=!S.isAdmin&&S.allowed&&S.profile&&S.profile.role==="viewer";
   if(!S.allowed){render(true);return}
   stopAll();
   const err=e=>{console.error(e);toast("Không tải được dữ liệu: "+(e.code||""))};
@@ -659,7 +662,7 @@ function start(){
     stopAll();
     S.authUser=u;S.team={};S.teamLoadedFor=null;S.detail=null;S.form=null;S.loaded={depts:false,members:false};S.members={};S.depts={};S.names={};nameSynced=false;
     if(!u){S.me=null;S.email="";S.isAdmin=false;S.allowed=null;render(true);return}
-    S.me=u.uid;S.email=(u.email||"").toLowerCase();S.isAdmin=false;
+    S.me=u.uid;S.email=(u.email||"").toLowerCase();S.isAdmin=false;S.isViewer=false;
     checkAccess();
   });
 }
